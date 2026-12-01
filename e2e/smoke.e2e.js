@@ -1,5 +1,5 @@
 // index.html を Chromium で開き、部屋が描けて小物を押すとパネルが開くかを確かめる。
-// 外部への通信（ブクログ、last.fm、Filmarks の画像など）はすべて差し替え、
+// 外部への通信（ブクログ、Spotify、Filmarks の画像など）はすべて差し替え、
 // CI の結果が外部サイトの状態に左右されないようにする。
 //   npm run e2e
 const { test, before, after } = require("node:test");
@@ -239,7 +239,7 @@ test("目覚まし時計を押すと睡眠のリボンが出て、触った晩�
   assert.equal(await panel.locator("#panel-links a").count(), 0);
 }));
 
-test("ヘッドホンを押すと last.fm の画像と、行ったライブの半券が出て、開いたパネルが URL に載り、計測される", () => withPage("audio", {}, async (page) => {
+test("ヘッドホンを押すと Spotify の画像と、行ったライブの半券が出て、開いたパネルが URL に載り、計測される", () => withPage("audio", {}, async (page) => {
   const data = await roomData(page);
   await page.waitForFunction(() => window.goatcounter);
   const counted = () => page.evaluate(() => window.__counted || []);
@@ -318,7 +318,7 @@ test("外部が全部落ちていても、部屋が描けてパネルが開く",
 test("スマホの幅でも横にはみ出さない", () => withPage("mobile", { viewport: { width: 375, height: 812 } }, async (page) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `横に ${overflow}px はみ出している`);
-  // 広いパネル（音楽: last.fm とライブを並べる）も、狭い幅では縦に積んで収まる
+  // 広いパネル（音楽: Spotify とライブを並べる）も、狭い幅では縦に積んで収まる
   await openPanel(page, "audio");
   await page.waitForSelector("#panel .lives a.stub");
   const panelOverflow = await page.evaluate(() => { const p = document.getElementById("panel"); return p.scrollWidth - p.clientWidth; });
