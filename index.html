@@ -175,9 +175,9 @@
   .panel-body .diary-nav button:hover:not(:disabled), .panel-body .diary-nav button:focus-visible { border-color: var(--hot); color: var(--hot); }
   .panel-body .diary-nav button:disabled { opacity: .35; cursor: default; }
 
-  /* 音楽: 左に最近聴いた曲（last.fm）、右に行ったライブ（Notion の Lives）。狭い画面では縦に積む */
+  /* 音楽: 左に最近聴いた曲（Spotify）、右に行ったライブ（Notion の Lives）。狭い画面では縦に積む */
   .panel-body .music { display: grid; gap: 22px; align-items: start; margin-top: 14px; }
-  /* 縦に積んだときも LIVES と横幅をそろえる（last.fm の画像は SVG なので広げてもにじまない） */
+  /* 縦に積んだときも LIVES と横幅をそろえる（Spotify の画像は SVG なので広げてもにじまない） */
   .panel-body .music > .image-link img, .panel-body .music > img { margin-top: 0; width: 100%; }
   @media (min-width: 780px) { .panel-body .music { grid-template-columns: minmax(0, 450px) minmax(0, 1fr); } }
   .panel-body .lives-head { display: flex; align-items: baseline; gap: 8px; }
@@ -315,7 +315,7 @@
 
   <footer>source: <a id="src" href="#" target="_blank" rel="noopener">Notion</a></footer>
 
-  <script src="data.js?v=19" defer></script>
+  <script src="data.js?v=20" defer></script>
   <script src="filmarks.js" defer></script>
   <script src="github.js" defer></script>
   <script src="posts.js" defer></script>
@@ -787,7 +787,7 @@
       }));
     }
 
-    // パネルに出す画像（last.fm）。開く前に読んでおき、開いたときはその <img> をそのまま使う。
+    // パネルに出す画像（Spotify）。開く前に読んでおき、開いたときはその <img> をそのまま使う。
     // 古くなったら（IMAGE_TTL 超え）読み直す。失敗した画像は捨てて、次に開いたとき取り直す。
     const IMAGE_TTL = 5 * 60 * 1000;
     const imageCache = {};   // url -> { img, at, failed }

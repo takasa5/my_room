@@ -22,10 +22,10 @@ window.ROOM_DATA = {
       links: [
         { label: "Music", url: "https://abstracted-lancer-5f0.notion.site/1d08baf3c04b80c687eae831b0f5fe2a" }
       ],
-      // パネルに出す「最近聴いた曲」（last.fm）
-      image: "https://lastfm-recently-played.jeffreyca.workers.dev/svg?user=tixino&theme=nord&width=450&username=0&stats=compact&footer=wave",
-      imageSize: [450, 382],                       // 画像の縦横（届くまでの枠の大きさ。ずれても届けば本来の大きさになる）
-      imageLink: "https://www.last.fm/user/tixino",  // 画像を押すと開くページ
+      // パネルに出す「最近聴いた曲」（Spotify）
+      image: "https://spotify-recently-played.jeffreyca.workers.dev/svg?user=31ygta77bna6yas5r6kxch7nlxfm&theme=nord&width=450&username=off&footer=wave",
+      imageSize: [450, 362],                       // 画像の縦横（届くまでの枠の大きさ。ずれても届けば本来の大きさになる）
+      imageLink: "https://www.last.fm/user/tixino",  // 画像を押すと開くページ（last.fm）
       // 画像の横に出す「行ったライブ」（Notion の Lives）。中身は lives.js（scripts/fetch-lives.mjs が生成）
       lives: true
     },
