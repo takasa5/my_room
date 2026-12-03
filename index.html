@@ -326,19 +326,14 @@
   .panel-body .book .note .x { position: absolute; top: 4px; right: 6px; }
   @media (max-width: 600px) { .panel-body .book .note { width: auto; left: 8px !important; right: 8px; --nr: 0deg; } }
 
-  /* Dislikes: 剥がした跡。点線の形に糊の跡、ところどころ剥がしきれなかったかけら */
+  /* Dislikes: 剥がした跡。点線の形に糊の跡 */
   .panel-body .book.dis .diary-nav { visibility: hidden; }   /* Dislikes にページ送りはない（高さは残して、切り替えで下が跳ねないように） */
   .panel-body .book .peeled { position: absolute; inset: 8cqw 6cqw 10cqw; margin: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4cqw 3cqw; }
   .panel-body .book .peeled li {
     position: relative; transform: rotate(calc(var(--r) * 1deg)); padding: 2.4cqw 3.4cqw; font-size: clamp(9px, 2.9cqw, 12px); color: var(--muted); line-height: 1.4;
     border: 1.5px dashed #3e4552; border-radius: 10px; background: radial-gradient(ellipse at 30% 40%, rgba(201,206,216,.05), transparent 60%);
   }
-  .panel-body .book .peeled li small { display: block; font-size: 8px; letter-spacing: .1em; color: #5b6372; }
   .panel-body .book .peeled li.o { border-radius: 999px; } .panel-body .book .peeled li.s { border-radius: 3px; }
-  .panel-body .book .peeled li.bit::after {
-    content: ""; position: absolute; width: 12px; height: 9px; background: var(--die); opacity: .85; top: -2px; right: 10px;
-    clip-path: polygon(0 0, 100% 0, 70% 45%, 85% 100%, 30% 60%, 0 80%);
-  }
 
   /* 並べ替え（?item=mug&edit）: ドラッグで移動、ホイールで大きさ、Shift+ホイールで傾き。触ったシールが一番上になる */
   .panel-body .book.editing .st { cursor: grab; transition: none; touch-action: none; }
@@ -828,9 +823,8 @@
           pg.innerHTML = `<ul class="peeled" aria-label="Dislikes"></ul>`;
           pg.querySelector(".peeled").replaceChildren(...lk.dislikes.slice(j * size, (j + 1) * size).map((d) => {
             const li = document.createElement("li");
-            li.className = ["", "o", "s"][Math.floor(hash01(d.text, 5) * 3)] + (hash01(d.text, 6) < 0.6 ? " bit" : "");
+            li.className = ["", "o", "s"][Math.floor(hash01(d.text, 5) * 3)];
             li.style.setProperty("--r", (hash01(d.text, 4) * 8 - 4).toFixed(1));
-            if (d.tag) { const t = document.createElement("small"); t.textContent = d.tag; li.append(t); }
             li.append(d.text);
             return li;
           }));

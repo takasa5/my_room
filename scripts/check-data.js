@@ -298,9 +298,8 @@ function checkLikes() {
   else lk.dislikes.forEach((d, i) => {
     const w = `LIKES.dislikes[${i}]`;
     if (!isObj(d)) { fail(w, "オブジェクトにする"); return; }
-    checkKeys(w, d, ["text", "tag"]);
+    checkKeys(w, d, ["text"]);
     if (!isText(d.text)) fail(`${w}.text`, "空でない文字列にする");
-    if ("tag" in d && !isText(d.tag)) fail(`${w}.tag`, "空でない文字列にする（使わないなら書かない）");
   });
   // 公開物には likes/ を丸ごと入れるので、使っていない画像を残さない
   for (const f of fs.readdirSync(path.join(root, "likes"))) {

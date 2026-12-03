@@ -11,7 +11,7 @@
 //   note   任意。ひとこと
 //   link   任意。{ label, url }。詳細のメモに「↗」で出す
 //   credit 任意。権利表記（CC BY の写真や、グッズの © など）。詳細のメモに小さく出す
-// dislikes: 文字だけ。最後のページに「剥がした跡」として並べる。tag は任意
+// dislikes: 文字だけ。右上の「Dislikes →」で開く画面に「剥がした跡」として並べる
 window.LIKES = {
   stickers: [
     { name: "いくら", shape: "cut", image: "likes/ikura.webp", tag: "食べ物" },
@@ -56,13 +56,13 @@ window.LIKES = {
     { name: "カスタム君", shape: "cut", image: "likes/custom-kun.webp", tag: "コンテンツ" }
   ],
   dislikes: [
-    { text: "ほとんどの野菜", tag: "食べ物" },
-    { text: "強いアルコール類", tag: "食べ物" },
-    { text: "コーヒー", tag: "食べ物" },
-    { text: "パクチー", tag: "食べ物" },
+    { text: "ほとんどの野菜" },
+    { text: "強いアルコール類" },
+    { text: "コーヒー" },
+    { text: "パクチー" },
     { text: "虫" },
     { text: "人混み" },
-    { text: "不自由 — 独自ルールに厳しい飲食店" },
+    { text: "独自ルールに厳しい飲食店" },
     { text: "アラサー25歳から説を流布する者" },
     { text: "アイロンがけ" },
     { text: "ジャパニーズマナー（呪い）" },
