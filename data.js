@@ -37,7 +37,9 @@ window.ROOM_DATA = {
     },
     mug: {
       title: "💕 Likes / Dislikes",
-      links: [{ label: "Likes / Dislikes", url: "https://abstracted-lancer-5f0.notion.site/d03f9de4fd3e4ef0b05da36c76c9f64e" }]
+      links: [{ label: "Likes / Dislikes", url: "https://abstracted-lancer-5f0.notion.site/d03f9de4fd3e4ef0b05da36c76c9f64e" }],
+      // パネルに出すシール帳。中身は likes.js（手で書く）、置き場所は likes-layout.js（?item=mug&edit で並べて書き出す）
+      likes: true
     },
     console: {
       title: "🎮 Games",

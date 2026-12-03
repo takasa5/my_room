@@ -11,8 +11,10 @@ const vm = require("node:vm");
 const Scene = require("../scene.js");
 
 const FILES = [
-  "index.html", "data.js", "filmarks.js", "github.js", "posts.js", "diary.js", "sleep.js", "lives.js", "scene.js", "social-preview.png",
-  "fonts/JetBrainsMono-latin.woff2", "fonts/OFL.txt"
+  "index.html", "data.js", "filmarks.js", "github.js", "posts.js", "diary.js", "sleep.js", "lives.js", "likes.js", "likes-layout.js", "scene.js", "social-preview.png",
+  "fonts/JetBrainsMono-latin.woff2", "fonts/OFL.txt",
+  // シール帳の画像とライセンス（likes/ の中は全部。使っていない画像は scripts/check-data.js がエラーにする）
+  ...fs.readdirSync(path.join(__dirname, "..", "likes")).sort().map((f) => `likes/${f}`)
 ];
 
 // 描いておく画面幅。index.html は上から順に data-media に合う最初のものを使う（data-media がなければ常に合う）

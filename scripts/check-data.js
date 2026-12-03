@@ -43,7 +43,7 @@ if (!isObj(data)) {
     for (const [id, it] of Object.entries(data.items)) {
       const w = `items.${id}`;
       if (!isObj(it)) { fail(w, "オブジェクトにする"); continue; }
-      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives"]);
+      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes"]);
 
       // 押しても反応しない家具にならないよう、scene.js に同じ id の家具があること
       if (!sceneIds.has(id)) fail(w, `scene.js に id "${id}" の家具がない`);
@@ -93,6 +93,7 @@ if (!isObj(data)) {
       if ("diary" in it && it.diary !== true) fail(`${w}.diary`, "true にする（使わないなら書かない）");
       if ("sleep" in it && it.sleep !== true) fail(`${w}.sleep`, "true にする（使わないなら書かない）");
       if ("lives" in it && it.lives !== true) fail(`${w}.lives`, "true にする（使わないなら書かない）");
+      if ("likes" in it && it.likes !== true) fail(`${w}.likes`, "true にする（使わないなら書かない）");
     }
 
     // filmarks.js は Actions がスクレイピングして作るので、中身の形もここで見る。
@@ -103,6 +104,7 @@ if (!isObj(data)) {
     if (Object.values(data.items).some((it) => isObj(it) && it.diary === true)) checkDiary();
     if (Object.values(data.items).some((it) => isObj(it) && it.sleep === true)) checkSleep();
     if (Object.values(data.items).some((it) => isObj(it) && it.lives === true)) checkLives();
+    if (Object.values(data.items).some((it) => isObj(it) && it.likes === true)) checkLikes();
   }
 }
 
@@ -255,6 +257,75 @@ function checkSleep() {
     if (!(asleep > 0 && asleep <= wake - bed)) fail(nw, "睡眠時間は 0 より大きく、入眠〜起床の長さ以下にする");
   });
   if (!sl.nights.some((n) => n !== null)) fail("SLEEP.nights", "記録が 1 晩もない");
+}
+
+// likes.js は手で書く。index.html は image を likes/ から読み、shape でシールの形を決める。
+// likes-layout.js は並べ替え（?item=mug&edit）が書き出す置き場所。どちらも公開物（scripts/build-site.js）に入る
+function checkLikes() {
+  const file = path.join(root, "likes.js");
+  if (!fs.existsSync(file)) { fail("likes.js", "likes: true の項目があるのにファイルがない"); return; }
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "likes.js" });
+  const lk = sb.window.LIKES;
+  if (!isObj(lk)) { fail("likes.js", "window.LIKES がオブジェクトになっていない"); return; }
+  checkKeys("LIKES", lk, ["stickers", "dislikes"]);
+  const SHAPES = ["cut", "photo", "round", "label"];
+  const used = new Set(), names = new Set();
+  if (!Array.isArray(lk.stickers) || !lk.stickers.length) fail("LIKES.stickers", "1 件以上の配列にする");
+  else lk.stickers.forEach((st, i) => {
+    const w = `LIKES.stickers[${i}]`;
+    if (!isObj(st)) { fail(w, "オブジェクトにする"); return; }
+    checkKeys(w, st, ["name", "shape", "image", "tag", "note", "link", "credit"]);
+    if (!isText(st.name)) fail(`${w}.name`, "空でない文字列にする");
+    else if (names.has(st.name)) fail(`${w}.name`, `"${st.name}" が 2 つある（置き場所は名前で引く）`);
+    else names.add(st.name);
+    if (!SHAPES.includes(st.shape)) fail(`${w}.shape`, `${SHAPES.join(" / ")} のどれかにする`);
+    if (st.shape === "label") { if ("image" in st) fail(`${w}.image`, "label は画像を使わない"); }
+    else if (typeof st.image !== "string" || !/^likes\/[\w.-]+\.(webp|png|jpg)$/.test(st.image)) fail(`${w}.image`, "likes/ の画像（webp・png・jpg）にする");
+    else if (!fs.existsSync(path.join(root, st.image))) fail(`${w}.image`, `${st.image} がない`);
+    else used.add(st.image);
+    for (const k of ["tag", "note", "credit"]) if (k in st && !isText(st[k])) fail(`${w}.${k}`, "空でない文字列にする（使わないなら書かない）");
+    if ("link" in st) {
+      if (!isObj(st.link)) fail(`${w}.link`, "{ label, url } にする");
+      else {
+        checkKeys(`${w}.link`, st.link, ["label", "url"]);
+        if (!isText(st.link.label)) fail(`${w}.link.label`, "空でない文字列にする");
+        if (!isHttps(st.link.url)) fail(`${w}.link.url`, "https:// の URL にする");
+      }
+    }
+  });
+  if (!Array.isArray(lk.dislikes)) fail("LIKES.dislikes", "配列にする（無ければ空）");
+  else lk.dislikes.forEach((d, i) => {
+    const w = `LIKES.dislikes[${i}]`;
+    if (!isObj(d)) { fail(w, "オブジェクトにする"); return; }
+    checkKeys(w, d, ["text", "tag"]);
+    if (!isText(d.text)) fail(`${w}.text`, "空でない文字列にする");
+    if ("tag" in d && !isText(d.tag)) fail(`${w}.tag`, "空でない文字列にする（使わないなら書かない）");
+  });
+  // 公開物には likes/ を丸ごと入れるので、使っていない画像を残さない
+  for (const f of fs.readdirSync(path.join(root, "likes"))) {
+    if (!/\.(webp|png|jpg)$/.test(f)) continue;
+    if (!used.has(`likes/${f}`)) fail(`likes/${f}`, "likes.js のどのシールも使っていない（消すか、シールに使う）");
+  }
+
+  const lfile = path.join(root, "likes-layout.js");
+  if (!fs.existsSync(lfile)) { fail("likes-layout.js", "ファイルがない（置き場所がなくても {} で置く）"); return; }
+  const lsb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(lfile, "utf8"), lsb, { filename: "likes-layout.js" });
+  const lay = lsb.window.LIKES_LAYOUT;
+  if (!isObj(lay)) { fail("likes-layout.js", "window.LIKES_LAYOUT がオブジェクトになっていない"); return; }
+  const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  for (const [name, v] of Object.entries(lay)) {
+    const w = `LIKES_LAYOUT["${name}"]`;
+    if (!names.has(name)) fail(w, "likes.js にこの名前のシールがない（名前を変えたら置き場所も直す）");
+    if (!Array.isArray(v) || v.length !== 6) { fail(w, "[ページ, x, y, 幅, 傾き, 重なり順] の 6 つにする"); continue; }
+    const [p, x, y, wd, r, z] = v;
+    if (!(Number.isInteger(p) && p >= 0 && p < 50)) fail(w, "ページは 0 以上の整数にする");
+    if (!num(x, 0, 100) || !num(y, 0, 100)) fail(w, "x・y は 0〜100 にする");
+    if (!num(wd, 1, 100)) fail(w, "幅は 1〜100 にする");
+    if (!num(r, -180, 180)) fail(w, "傾きは -180〜180 にする");
+    if (!(Number.isInteger(z) && z >= 0 && z < 899)) fail(w, "重なり順は 0〜898 の整数にする（899 以上は乗せたとき・詳細を出したときに使う）");
+  }
 }
 
 if (errors.length) {
