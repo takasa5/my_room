@@ -44,16 +44,16 @@ window.LIKES = {
     { name: "オウサマペンギン", shape: "cut", image: "likes/penguin.webp", tag: "動物" },
     { name: "ゴールデンターキン", shape: "cut", image: "likes/takin.webp", tag: "動物", note: "多摩動物公園やアドベンチャーワールドで会える。" },
     { name: "オオアリクイ", shape: "cut", image: "likes/anteater.webp", tag: "動物" },
-    { name: "ムーミン", shape: "label", tag: "コンテンツ" },
-    { name: "PUI PUI モルカー", shape: "label", tag: "コンテンツ" },
-    { name: "SCP Foundation", shape: "label", tag: "コンテンツ" },
+    { name: "ムーミン", shape: "cut", image: "likes/moomin.webp", tag: "コンテンツ", credit: "© Moomin Characters™" },
+    { name: "PUI PUI モルカー", shape: "cut", image: "likes/molcar.webp", tag: "コンテンツ" },
+    { name: "SCP Foundation", shape: "cut", image: "likes/scp.webp", tag: "コンテンツ", credit: "ロゴ: Aelanna（Wikimedia Commons「SCP Foundation (emblem).svg」）。このシールの画像も CC BY-SA 3.0", link: { label: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/deed.ja" } },
     { name: "なかやまきんに君", shape: "cut", image: "likes/kinnikun.webp", tag: "コンテンツ" },
     { name: "桜井政博", shape: "cut", image: "likes/sakurai.webp", tag: "コンテンツ" },
     { name: "現実チャンネル", shape: "label", tag: "コンテンツ" },
     { name: "魔界ノりりむ", shape: "cut", image: "likes/lilim.webp", tag: "コンテンツ", credit: "©ANYCOLOR, Inc." },
     { name: "モキュメンタリーホラー", shape: "label", tag: "コンテンツ" },
     { name: "クリーピーパスタ", shape: "label", tag: "コンテンツ" },
-    { name: "カスタム君", shape: "label", tag: "コンテンツ" }
+    { name: "カスタム君", shape: "cut", image: "likes/custom-kun.webp", tag: "コンテンツ" }
   ],
   dislikes: [
     { text: "ほとんどの野菜", tag: "食べ物" },
