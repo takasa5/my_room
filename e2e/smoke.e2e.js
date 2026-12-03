@@ -194,7 +194,7 @@ test("日記帳を押すと一番新しい見開きが出て、前後にめく�
   assert.equal(await panel.locator(".spread img").count(), 2);
 }));
 
-test("マグカップを押すとシール帳が出て、シールを押すと詳細のメモが出て、最後のページに Dislikes がある", () => withPage("mug", {}, async (page) => {
+test("マグカップを押すとシール帳が出て、シールを押すと詳細のメモが出て、Dislikes は右上のボタンでだけ見られる", () => withPage("mug", {}, async (page) => {
   const lk = await page.evaluate(() => window.LIKES);
   const panel = await openPanel(page, "mug");
   const book = panel.locator(".book");
@@ -202,7 +202,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => im.complete));
   assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
 
-  // めくっていくと、すべてのシールが 1 回ずつ出て、最後のページに Dislikes が並ぶ
+  // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
   const seen = [];
   for (;;) {
     seen.push(...await book.locator(".st").evaluateAll((els) => els.map((e) => e.dataset.name)));
@@ -211,11 +211,18 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
     await next.click();
   }
   assert.deepEqual(seen.sort(), lk.stickers.map((s) => s.name).sort(), "出ていないか、2 回出ているシールがある");
+  assert.equal(await book.locator(".peeled li").count(), 0, "ページ送りで Dislikes が出た");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await book.locator(".peeled li").count(), 0, "→ で Dislikes が出た");
+
+  // 右上のボタンで Dislikes に切り替わり、もう一度押すと Likes に戻る
+  await book.locator(".to-dis").click();
   assert.equal(await book.locator(".peeled li").count(), lk.dislikes.length);
+  assert.equal(await book.locator(".st").count(), 0);
+  await book.locator(".to-dis").click();
+  assert.equal(await book.locator(".peeled li").count(), 0);
 
   // シールを押すと詳細のメモが出る。← → で隣のシールへ、Esc はメモだけ閉じる（パネルは開いたまま）
-  await book.locator(".to-dis").click();
-  await page.keyboard.press("ArrowLeft");
   const st = book.locator(".st").first();
   const name = await st.getAttribute("data-name");
   await st.click();
