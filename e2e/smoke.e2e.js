@@ -14,7 +14,7 @@ const { buildSite } = require("../scripts/build-site.js");
 const outDir = path.join(__dirname, ".output");
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain"
+  ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain"
 };
 
 // 1x1 の透明な PNG（画像の差し替えに使う）
@@ -111,7 +111,7 @@ test("部屋が描け、すべての小物とカードがある", () => withPage
   assert.deepEqual(drawn.sort(), [...ids].sort(), "絵の中に出ていない小物がある");
 
   // パネルにリンクのほかの中身が出る小物（と links のない小物）はパネルを開くボタン、ほかは最初のリンク
-  const PANEL_KEYS = ["image", "booklog", "filmarks", "github", "posts", "sleep", "diary", "lives"];
+  const PANEL_KEYS = ["image", "booklog", "filmarks", "github", "posts", "sleep", "diary", "lives", "likes"];
   const cards = await page.$$eval("#things .card", (els) => els.map((el) => (el.tagName === "A" ? el.href : null)));
   assert.deepEqual(cards, ids.map((id) => {
     const it = data.items[id];
@@ -192,6 +192,47 @@ test("日記帳を押すと一番新しい見開きが出て、前後にめく�
   // 写真が読めたあとも（失敗して空の紙にならずに）残っていること
   await page.waitForFunction(() => [...document.querySelectorAll("#panel .spread img")].every((im) => im.complete));
   assert.equal(await panel.locator(".spread img").count(), 2);
+}));
+
+test("マグカップを押すとシール帳が出て、シールを押すと詳細のメモが出て、Dislikes は右上のボタンでだけ見られる", () => withPage("mug", {}, async (page) => {
+  const lk = await page.evaluate(() => window.LIKES);
+  const panel = await openPanel(page, "mug");
+  const book = panel.locator(".book");
+  // 自前で配信する画像が読めている（公開物に likes/ が入っている）
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => im.complete));
+  assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
+
+  // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
+  const seen = [];
+  for (;;) {
+    seen.push(...await book.locator(".st").evaluateAll((els) => els.map((e) => e.dataset.name)));
+    const next = book.locator('button[aria-label="次のページ"]');
+    if (await next.isDisabled()) break;
+    await next.click();
+  }
+  assert.deepEqual(seen.sort(), lk.stickers.map((s) => s.name).sort(), "出ていないか、2 回出ているシールがある");
+  assert.equal(await book.locator(".peeled li").count(), 0, "ページ送りで Dislikes が出た");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await book.locator(".peeled li").count(), 0, "→ で Dislikes が出た");
+
+  // 右上のボタンで Dislikes に切り替わり、もう一度押すと Likes に戻る
+  await book.locator(".to-dis").click();
+  assert.equal(await book.locator(".peeled li").count(), lk.dislikes.length);
+  assert.equal(await book.locator(".st").count(), 0);
+  await book.locator(".to-dis").click();
+  assert.equal(await book.locator(".peeled li").count(), 0);
+
+  // シールを押すと詳細のメモが出る。← → で隣のシールへ、Esc はメモだけ閉じる（パネルは開いたまま）
+  const st = book.locator(".st").first();
+  const name = await st.getAttribute("data-name");
+  await st.click();
+  await page.waitForSelector("#panel .book .note:not([hidden])");
+  assert.equal(await book.locator(".note h3").textContent(), name);
+  await page.keyboard.press("ArrowRight");
+  assert.notEqual(await book.locator(".note h3").textContent(), name);
+  await page.keyboard.press("Escape");
+  assert.ok(await book.locator(".note").isHidden());
+  assert.ok(await page.locator("#panel").evaluate((d) => d.open), "Esc でパネルまで閉じた");
 }));
 
 test("パソコンを押すと GitHub の草とリポジトリのカードが出る", () => withPage("computer", {}, async (page) => {
@@ -323,4 +364,11 @@ test("スマホの幅でも横にはみ出さない", () => withPage("mobile", {
   await page.waitForSelector("#panel .lives a.stub");
   const panelOverflow = await page.evaluate(() => { const p = document.getElementById("panel"); return p.scrollWidth - p.clientWidth; });
   assert.ok(panelOverflow <= 0, `パネルが横に ${panelOverflow}px はみ出している`);
+  // シール帳（広いパネル）も、狭い幅では 1 ページずつにして収まる
+  await page.click("#panel-close");
+  await page.waitForSelector("#panel[open]", { state: "detached" });
+  await openPanel(page, "mug");
+  assert.equal(await page.locator("#panel .book .pg").count(), 1);
+  const bookOverflow = await page.evaluate(() => { const p = document.getElementById("panel"); return p.scrollWidth - p.clientWidth; });
+  assert.ok(bookOverflow <= 0, `シール帳が横に ${bookOverflow}px はみ出している`);
 }));
