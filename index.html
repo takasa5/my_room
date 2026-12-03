@@ -276,11 +276,10 @@
     opacity: 0; pointer-events: none; transition: opacity .12s; clip-path: polygon(2% 0, 98% 6%, 100% 100%, 0 94%);
   }
   .panel-body .book .st:hover .name, .panel-body .book .st:focus-visible .name { opacity: 1; }
-  /* 型抜き: 画像の輪郭に白フチ。drop-shadow を重ねて太らせる */
-  .panel-body .book .cut .art {
-    filter: drop-shadow(1.5px 0 0 var(--die)) drop-shadow(-1.5px 0 0 var(--die)) drop-shadow(0 1.5px 0 var(--die)) drop-shadow(0 -1.5px 0 var(--die))
-            drop-shadow(1.5px 0 0 var(--die)) drop-shadow(-1.5px 0 0 var(--die)) drop-shadow(0 1.5px 0 var(--die)) drop-shadow(0 -1.5px 0 var(--die));
-  }
+  /* 型抜き: 画像の輪郭に白フチ。シール帳の中の SVG フィルター（#die）で、輪郭を 1 回で太らせて塗る。
+     drop-shadow を何枚も重ねると、乗せたときに描き直すのが重い */
+  .panel-body .book .cut .art { filter: url(#die); }
+  .panel-body .book .die { position: absolute; width: 0; height: 0; }
   .panel-body .book :is(.photo, .round) .art { overflow: hidden; border: calc(var(--w) * .055cqw) solid var(--die); }
   .panel-body .book :is(.photo, .round) img { aspect-ratio: 1; object-fit: cover; }
   .panel-body .book .photo .art { border-radius: 8%; }
@@ -783,7 +782,10 @@
       const book = document.createElement("section");
       book.className = "book" + (editing ? " editing" : "");
       book.setAttribute("aria-label", "Likes / Dislikes のシール帳");
-      book.innerHTML = `<div class="book-head"><span></span><button type="button" class="to-dis"></button></div>
+      book.innerHTML = `<svg class="die" aria-hidden="true"><filter id="die" x="-20%" y="-20%" width="140%" height="140%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="edge"/><feFlood style="flood-color: var(--die)"/><feComposite in2="edge" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>
+        <div class="book-head"><span></span><button type="button" class="to-dis"></button></div>
         <div class="sheets"></div><div class="note" hidden></div>
         <div class="diary-nav"><button type="button" aria-label="前のページ">&lt; 前</button><span aria-live="polite"></span><button type="button" aria-label="次のページ">次 &gt;</button></div>`;
       const sheets = book.querySelector(".sheets"), note = book.querySelector(".note");
