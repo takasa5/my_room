@@ -343,6 +343,8 @@
   /* 並べ替え（?item=mug&edit）: ドラッグで移動、ホイールで大きさ、Shift+ホイールで傾き。触ったシールが一番上になる */
   .panel-body .book.editing .st { cursor: grab; transition: none; touch-action: none; }
   .panel-body .book.editing .st:hover { transform: translate(-50%, -50%) rotate(calc(var(--r) * 1deg)); z-index: var(--z); outline: 1px dashed var(--hot); outline-offset: 4px; }
+  /* ドラッグ中は、落とせば別の見開きへ移せることを示す（最後の見開きの「次 >」も、落とせばページが増える） */
+  .panel-body .book.dragging .diary-nav button:is(:not(:disabled), [aria-label="次のページ"]) { opacity: 1; border-color: var(--hot); border-style: dashed; color: var(--hot); }
   .panel-body .book .editbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--hot); border-radius: 4px; font-size: 11px; color: var(--muted); }
   .panel-body .book .editbar button { font: inherit; color: var(--hot); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; margin-left: auto; }
   .panel-body .book .editbar textarea { width: 100%; height: 120px; font: 11px/1.4 inherit; background: var(--bg); color: var(--ink-strong); border: 1px solid var(--line); }
@@ -778,7 +780,7 @@
     function likesPart(lk, saved) {
       const stickers = lk.stickers;
       const { at, pages } = likesLayout(stickers, saved);
-      const DIS = pages;                       // Dislikes のページ
+      let DIS = pages;                         // Dislikes のページ（並べ替えでページを足すと後ろへずれる）
       const editing = new URLSearchParams(location.search).has("edit");
       const byName = Object.fromEntries(stickers.map((s) => [s.name, s]));
       const vars = (v) => `--x:${v.x};--y:${v.y};--w:${v.w};--r:${v.r};--z:${v.z}`;
@@ -907,17 +909,27 @@
         return true;
       };
 
-      if (editing) editLikes(book, sheets, at, stickers, vars);
+      // 並べ替えで、シールを「次 >」に落としたら次の見開きの最初のページへ、「< 前」なら前の見開きの最後のページへ移してめくる。
+      // 行き先が Dislikes のページ（かその先）なら、そこに新しいページを足す（Dislikes は後ろへずれる）
+      const moveTo = (name, d) => {
+        const p = d > 0 ? (cur + 1) * per() : cur * per() - 1;
+        if (p < 0) return;
+        if (p >= DIS) DIS = p + 1;
+        at[name].p = p;
+        show(Math.floor(p / per()));
+      };
+      if (editing) editLikes(book, sheets, at, stickers, vars, moveTo);
       show(0);
       return book;
     }
 
     // 並べ替え（?item=mug&edit）。ドラッグで移動（見開きの左右をまたいでもよい）、ホイールで大きさ、Shift+ホイールで傾き。
+    // ほかの見開きへは「< 前」「次 >」に落として移す（置き場所の x・y はそのまま）。最後の見開きで「次 >」に落とすとページが増える。
     // 触ったシールが一番上に重なる。「配置をコピー」で likes-layout.js の中身を書き出す（下の欄にも出すので、そこからコピーしてもよい）
-    function editLikes(book, sheets, at, stickers, vars) {
+    function editLikes(book, sheets, at, stickers, vars, moveTo) {
       const bar = document.createElement("div");
       bar.className = "editbar";
-      bar.innerHTML = `<span>EDIT · drag = 移動 · wheel = 大きさ · shift+wheel = 傾き</span><button type="button">配置をコピー</button><textarea readonly hidden aria-label="likes-layout.js"></textarea>`;
+      bar.innerHTML = `<span>EDIT · drag = 移動 · 前 / 次 に落とす = 別の見開きへ · wheel = 大きさ · shift+wheel = 傾き</span><button type="button">配置をコピー</button><textarea readonly hidden aria-label="likes-layout.js"></textarea>`;
       book.append(bar);
       const out = bar.querySelector("textarea");
       bar.querySelector("button").addEventListener("click", () => {
@@ -942,12 +954,19 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
           const pg = [...sheets.querySelectorAll(".pg")].find((p) => { const r = p.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; });
           if (!pg || pg.querySelector(".peeled") || !pg.querySelector(".folio")) return;   // Dislikes のページと空きページには置かない
           const r = pg.getBoundingClientRect();
+          if (ev.clientY < r.top || ev.clientY > r.bottom) return;   // ページの外（前 / 次 のボタンの上など）では動かさない
           if (el.parentElement !== pg) { pg.append(el); v.p = Number(pg.dataset.p); }
           v.x = Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100));
           v.y = Math.max(0, Math.min(100, (ev.clientY - r.top) / r.height * 100));
           apply(el);
         };
-        const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+        book.classList.add("dragging");
+        const up = (ev) => {
+          removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+          book.classList.remove("dragging");
+          const nav = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".diary-nav button");
+          if (nav) moveTo(el.dataset.name, nav.getAttribute("aria-label") === "次のページ" ? 1 : -1);   // 最後の見開きでも「次 >」に落とせばページが増える
+        };
         addEventListener("pointermove", move); addEventListener("pointerup", up);
       });
       sheets.addEventListener("wheel", (e) => {
