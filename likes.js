@@ -50,7 +50,7 @@ window.LIKES = {
     { name: "なかやまきんに君", shape: "cut", image: "likes/kinnikun.webp", tag: "コンテンツ" },
     { name: "桜井政博", shape: "cut", image: "likes/sakurai.webp", tag: "コンテンツ" },
     { name: "現実チャンネル", shape: "label", tag: "コンテンツ" },
-    { name: "魔界ノりりむ", shape: "label", tag: "コンテンツ" },
+    { name: "魔界ノりりむ", shape: "cut", image: "likes/lilim.webp", tag: "コンテンツ", credit: "©ANYCOLOR, Inc." },
     { name: "モキュメンタリーホラー", shape: "label", tag: "コンテンツ" },
     { name: "クリーピーパスタ", shape: "label", tag: "コンテンツ" },
     { name: "カスタム君", shape: "label", tag: "コンテンツ" }
