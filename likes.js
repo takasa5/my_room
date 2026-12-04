@@ -11,6 +11,7 @@
 //   note   任意。ひとこと
 //   link   任意。{ label, url }。詳細のメモに「↗」で出す
 //   credit 任意。権利表記（CC BY の写真や、グッズの © など）。詳細のメモに小さく出す
+//   kira   任意。true でキラシール（絵の上に虹の箔。乗せると光る。詳細のメモを出している間は消す）
 // dislikes: 文字だけ。右上の「Dislikes →」で開く画面に「剥がした跡」として並べる
 window.LIKES = {
   stickers: [
@@ -41,7 +42,7 @@ window.LIKES = {
     { name: "ティーツリーの香り", shape: "cut", image: "likes/tea-tree.webp", tag: "概念" },
     { name: "英語の原題をカタカナと中点で書くやつ", shape: "label", tag: "概念" },
     { name: "川（河川敷）", shape: "cut", image: "likes/kasenjiki.webp", tag: "場所" },
-    { name: "オウサマペンギン", shape: "cut", image: "likes/penguin.webp", tag: "動物" },
+    { name: "オウサマペンギン", shape: "cut", image: "likes/penguin.webp", tag: "動物", kira: true },
     { name: "ゴールデンターキン", shape: "cut", image: "likes/takin.webp", tag: "動物", note: "多摩動物公園やアドベンチャーワールドで会える。" },
     { name: "オオアリクイ", shape: "cut", image: "likes/anteater.webp", tag: "動物" },
     { name: "ムーミン", shape: "cut", image: "likes/moomin.webp", tag: "コンテンツ", credit: "© Moomin Characters™" },
@@ -50,10 +51,10 @@ window.LIKES = {
     { name: "なかやまきんに君", shape: "cut", image: "likes/kinnikun.webp", tag: "コンテンツ" },
     { name: "桜井政博", shape: "cut", image: "likes/sakurai.webp", tag: "コンテンツ" },
     { name: "現実チャンネル", shape: "label", tag: "コンテンツ" },
-    { name: "魔界ノりりむ", shape: "cut", image: "likes/lilim.webp", tag: "コンテンツ", credit: "©ANYCOLOR, Inc." },
+    { name: "魔界ノりりむ", shape: "cut", image: "likes/lilim.webp", tag: "コンテンツ", credit: "©ANYCOLOR, Inc.", kira: true },
     { name: "モキュメンタリーホラー", shape: "label", tag: "コンテンツ" },
     { name: "クリーピーパスタ", shape: "label", tag: "コンテンツ" },
-    { name: "カスタム君", shape: "cut", image: "likes/custom-kun.webp", tag: "コンテンツ" }
+    { name: "カスタム君", shape: "cut", image: "likes/custom-kun.webp", tag: "コンテンツ", kira: true }
   ],
   dislikes: [
     { text: "ほとんどの野菜" },
