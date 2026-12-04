@@ -308,14 +308,14 @@
   }
   .panel-body .book .st:is(:hover, :focus-visible) .holo { opacity: .4; }
   .panel-body .book .st:is(:hover, :focus-visible) .gloss { opacity: 1; }
-  /* 触らなくてもキラだと分かるように、白い光の筋がときどき斜めに横切る（6 秒に 1 回。シールごとに --kd でずらす）。
+  /* 触らなくてもキラだと分かるように、白い光の筋がときどき斜めに横切る（4 秒に 1 回。横切るのに約 1.1 秒。シールごとに --kd でずらす）。
      transform だけを動かすので、毎フレーム描き直さない。乗せている間・詳細を出している間・動きを減らす設定では止める */
   .panel-body .book .foil .shine {
     background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.1) 44%, rgba(255,255,255,.8) 50%, rgba(255,255,255,.1) 56%, transparent 62%);
     mix-blend-mode: overlay; transform: translateX(-100%);
-    animation: kira-shine 6s ease-in-out var(--kd, 0s) infinite;
+    animation: kira-shine 4s ease-in-out var(--kd, 0s) infinite;
   }
-  @keyframes kira-shine { 0%, 82% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  @keyframes kira-shine { 0%, 72% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
   .panel-body .book .st:is(:hover, :focus-visible, .on) .shine, .panel-body .book.editing .shine { animation: none; opacity: 0; }
   @media (prefers-reduced-motion: reduce) { .panel-body .book .foil .shine { animation: none; opacity: 0; } }
   .panel-body .book .st.on .foil { opacity: 0; }
@@ -843,7 +843,7 @@
         if (s.kira) {
           const foil = document.createElement("span");
           foil.className = "foil"; foil.innerHTML = '<i class="holo"></i><i class="gloss"></i><i class="shine"></i>';
-          foil.style.setProperty("--kd", (-hash01(s.name, 9) * 6).toFixed(2) + "s");   // 光る時機をシールごとにずらす（名前から決める）
+          foil.style.setProperty("--kd", (-hash01(s.name, 9) * 4).toFixed(2) + "s");   // 光る時機をシールごとにずらす（名前から決める）
           if (s.image) foil.style.setProperty("--img", `url("${s.image}")`);   // 型抜きは画像の形で箔を切り抜く
           b.classList.add("kira"); b.append(foil);
         }
