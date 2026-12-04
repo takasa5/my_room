@@ -275,7 +275,7 @@ function checkLikes() {
   else lk.stickers.forEach((st, i) => {
     const w = `LIKES.stickers[${i}]`;
     if (!isObj(st)) { fail(w, "オブジェクトにする"); return; }
-    checkKeys(w, st, ["name", "shape", "image", "tag", "note", "link", "credit"]);
+    checkKeys(w, st, ["name", "shape", "image", "tag", "note", "link", "credit", "kira"]);
     if (!isText(st.name)) fail(`${w}.name`, "空でない文字列にする");
     else if (names.has(st.name)) fail(`${w}.name`, `"${st.name}" が 2 つある（置き場所は名前で引く）`);
     else names.add(st.name);
@@ -285,6 +285,7 @@ function checkLikes() {
     else if (!fs.existsSync(path.join(root, st.image))) fail(`${w}.image`, `${st.image} がない`);
     else used.add(st.image);
     for (const k of ["tag", "note", "credit"]) if (k in st && !isText(st[k])) fail(`${w}.${k}`, "空でない文字列にする（使わないなら書かない）");
+    if ("kira" in st && st.kira !== true) fail(`${w}.kira`, "true にする（キラにしないなら書かない）");
     if ("link" in st) {
       if (!isObj(st.link)) fail(`${w}.link`, "{ label, url } にする");
       else {

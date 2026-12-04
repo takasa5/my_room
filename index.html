@@ -285,6 +285,30 @@
   .panel-body .book .photo .art { border-radius: 8%; }
   .panel-body .book .round .art { border-radius: 50%; }
   .panel-body .book :is(.photo, .round) .art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, rgba(255,255,255,.26), transparent 40%); }
+  /* キラ（likes.js の kira: true）: 絵の上に虹の箔を重ね、乗せるとカーソルの位置（--mx・--my、0〜100）に合わせて帯が流れて照りが乗る。
+     箔（.foil）は .art の外に置く。.art には白フチのフィルター（#die）がかかっていて、その中で動かすと毎フレーム白フチを描き直して重い。
+     .st は filter を持つので、mix-blend-mode はシールの絵とだけ混ざる。詳細のメモを出している間は、絵が見やすいように箔を消す */
+  .panel-body .book .foil { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; }
+  .panel-body .book .foil i { position: absolute; inset: 0; display: block; transition: opacity .2s; }
+  .panel-body .book .cut .foil { -webkit-mask: var(--img) 0 0 / 100% 100% no-repeat; mask: var(--img) 0 0 / 100% 100% no-repeat; }
+  .panel-body .book .label .foil { clip-path: polygon(0 4%, 4% 0, 96% 0, 100% 4%, 100% 96%, 96% 100%, 4% 100%, 0 96%); }
+  .panel-body .book .photo .foil { border-radius: 8%; overflow: hidden; }
+  .panel-body .book .round .foil { border-radius: 50%; overflow: hidden; }
+  .panel-body .book .foil .holo {
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,.14) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(115deg, #ff8a8a 0%, #ffd56e 7%, #8cffa0 14%, #6ee7ff 21%, #b08cff 28%, #ff8a8a 35%);
+    background-size: 100% 100%, 300% 300%;
+    background-position: 0 0, calc(var(--mx, 50) * 1%) calc(var(--my, 50) * 1%);
+    mix-blend-mode: color-dodge; opacity: .28;
+  }
+  .panel-body .book .foil .gloss {
+    background: radial-gradient(circle at calc(var(--mx, 50) * 1%) calc(var(--my, 50) * 1%), rgba(255,255,255,.7), transparent 50%);
+    mix-blend-mode: overlay; opacity: 0;
+  }
+  .panel-body .book .st:is(:hover, :focus-visible) .holo { opacity: .4; }
+  .panel-body .book .st:is(:hover, :focus-visible) .gloss { opacity: 1; }
+  .panel-body .book .st.on .foil { opacity: 0; }
   /* 画像のないシール: 名前を書いたラベル */
   .panel-body .book .label .art {
     padding: 10% 8%; background: var(--hot); color: #2a1e0c; font-weight: 700; text-align: center;
@@ -806,6 +830,12 @@
           art.append(img);
         } else art.textContent = s.name;
         b.append(art, name);
+        if (s.kira) {
+          const foil = document.createElement("span");
+          foil.className = "foil"; foil.innerHTML = '<i class="holo"></i><i class="gloss"></i>';
+          if (s.image) foil.style.setProperty("--img", `url("${s.image}")`);   // 型抜きは画像の形で箔を切り抜く
+          b.classList.add("kira"); b.append(foil);
+        }
         return b;
       }
       function pageEl(i) {
@@ -927,6 +957,24 @@
         at[name].p = p;
         show(Math.floor(p / per()));
       };
+      // キラ: カーソルの位置をシールに渡す（1 フレームに 1 回）。離れたら真ん中に戻す
+      let kiraRaf = 0, kiraEv = null;
+      sheets.addEventListener("pointermove", (e) => {
+        kiraEv = e;
+        if (editing || kiraRaf) return;
+        kiraRaf = requestAnimationFrame(() => {
+          kiraRaf = 0;
+          const st = kiraEv.target.closest(".st.kira");
+          if (!st) return;
+          const r = st.getBoundingClientRect();
+          st.style.setProperty("--mx", ((kiraEv.clientX - r.left) / r.width * 100).toFixed(1));
+          st.style.setProperty("--my", ((kiraEv.clientY - r.top) / r.height * 100).toFixed(1));
+        });
+      });
+      sheets.addEventListener("pointerout", (e) => {
+        const st = e.target.closest(".st.kira");
+        if (st && !st.contains(e.relatedTarget)) { st.style.removeProperty("--mx"); st.style.removeProperty("--my"); }
+      });
       if (editing) editLikes(book, sheets, at, stickers, vars, moveTo);
       show(0);
       return book;
