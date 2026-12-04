@@ -285,7 +285,7 @@
   .panel-body .book .photo .art { border-radius: 8%; }
   .panel-body .book .round .art { border-radius: 50%; }
   .panel-body .book :is(.photo, .round) .art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, rgba(255,255,255,.26), transparent 40%); }
-  /* キラ（likes.js の kira: true）: 絵の上に虹の箔を重ね、乗せるとカーソルの位置（--mx・--my、0〜100）に合わせて帯が流れて照りが乗る。
+  /* キラ（likes.js の kira: true）: 絵の上に虹の箔を重ね、ときどき光の筋が横切る。乗せるとカーソルの位置（--mx・--my、0〜100）に合わせて帯が流れて照りが乗る。
      箔（.foil）は .art の外に置く。.art には白フチのフィルター（#die）がかかっていて、その中で動かすと毎フレーム白フチを描き直して重い。
      .st は filter を持つので、mix-blend-mode はシールの絵とだけ混ざる。詳細のメモを出している間は、絵が見やすいように箔を消す */
   .panel-body .book .foil { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; }
@@ -308,6 +308,16 @@
   }
   .panel-body .book .st:is(:hover, :focus-visible) .holo { opacity: .4; }
   .panel-body .book .st:is(:hover, :focus-visible) .gloss { opacity: 1; }
+  /* 触らなくてもキラだと分かるように、白い光の筋がときどき斜めに横切る（6 秒に 1 回。シールごとに --kd でずらす）。
+     transform だけを動かすので、毎フレーム描き直さない。乗せている間・詳細を出している間・動きを減らす設定では止める */
+  .panel-body .book .foil .shine {
+    background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.1) 44%, rgba(255,255,255,.8) 50%, rgba(255,255,255,.1) 56%, transparent 62%);
+    mix-blend-mode: overlay; transform: translateX(-100%);
+    animation: kira-shine 6s ease-in-out var(--kd, 0s) infinite;
+  }
+  @keyframes kira-shine { 0%, 82% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .panel-body .book .st:is(:hover, :focus-visible, .on) .shine, .panel-body .book.editing .shine { animation: none; opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .panel-body .book .foil .shine { animation: none; opacity: 0; } }
   .panel-body .book .st.on .foil { opacity: 0; }
   /* 画像のないシール: 名前を書いたラベル */
   .panel-body .book .label .art {
@@ -832,7 +842,8 @@
         b.append(art, name);
         if (s.kira) {
           const foil = document.createElement("span");
-          foil.className = "foil"; foil.innerHTML = '<i class="holo"></i><i class="gloss"></i>';
+          foil.className = "foil"; foil.innerHTML = '<i class="holo"></i><i class="gloss"></i><i class="shine"></i>';
+          foil.style.setProperty("--kd", (-hash01(s.name, 9) * 6).toFixed(2) + "s");   // 光る時機をシールごとにずらす（名前から決める）
           if (s.image) foil.style.setProperty("--img", `url("${s.image}")`);   // 型抜きは画像の形で箔を切り抜く
           b.classList.add("kira"); b.append(foil);
         }
