@@ -230,6 +230,13 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.equal(await book.locator(".note h3").textContent(), name);
   await page.keyboard.press("ArrowRight");
   assert.notEqual(await book.locator(".note h3").textContent(), name);
+  // メモの prev / next を押しても送れる（押したあともメモは開いたまま）
+  await book.locator('.note button[data-d="-1"]').click();
+  assert.ok(await book.locator(".note").isVisible(), "prev を押したらメモが閉じた");
+  assert.equal(await book.locator(".note h3").textContent(), name);
+  await book.locator('.note button[data-d="1"]').click();
+  assert.ok(await book.locator(".note").isVisible(), "next を押したらメモが閉じた");
+  assert.notEqual(await book.locator(".note h3").textContent(), name);
   await page.keyboard.press("Escape");
   assert.ok(await book.locator(".note").isHidden());
   assert.ok(await page.locator("#panel").evaluate((d) => d.open), "Esc でパネルまで閉じた");

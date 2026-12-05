@@ -484,7 +484,7 @@
   <script src="sleep.js" defer></script>
   <script src="lives.js" defer></script>
   <script src="md.js?v=1" defer></script>
-  <script src="likes.js?v=2" defer></script>
+  <script src="likes.js?v=3" defer></script>
   <script src="likes-layout.js?v=1" defer></script>
   <script src="scene.js?v=25" defer></script>
   <!-- 訪問の計測（GoatCounter。Cookie を使わない）。読み込みで 1 回数え、小物を開いたときと外へのリンクを押したときは下の track() で数える。
@@ -992,8 +992,14 @@
       }
       const step = (d) => focusOn(order[(order.indexOf(focused) + d + order.length) % order.length]);
       note.addEventListener("click", (e) => {
+        // 送るとメモの中身を作り直すので、押したボタンは外れている。下の台紙の判定に回すと、メモの外を押したと見て閉じてしまう
+        e.stopPropagation();
         const b = e.target.closest("button");
-        if (b) b.classList.contains("x") ? unfocus() : step(Number(b.dataset.d));
+        if (!b) return;
+        if (b.classList.contains("x")) return unfocus();
+        step(Number(b.dataset.d));
+        // フォーカスは外れたボタンと一緒に消えるので、作り直した同じボタンに移す（← → と Esc が効くままにする）
+        note.querySelector(`button[data-d="${b.dataset.d}"]`).focus();
       });
       book.addEventListener("click", (e) => {
         if (editing) return;

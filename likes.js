@@ -62,21 +62,21 @@ window.LIKES = {
       note: `シンプルな中にフックを効かせた記事が好き。EN/JP の目につくタイトルを一通り読んでからは、最新記事をずっと追っている。
 
 **おすすめ**（思い出し次第追記）
-- **SCP-231 特別職員要件**
+- **[SCP-231 特別職員要件](https://scp-jp.wikidot.com/scp-231)**
   SCP 漁りにハマったきっかけかもしれない。読者の脳内で起きたことまで含めて創作なんだということが深く印象づいた。
-- **SCP-8900-EX 青い、青い空**
+- **[SCP-8900-EX 青い、青い空](https://scp-jp.wikidot.com/scp-8900-ex)**
   Explained のお手本となる偉大な作品で、読むたびにすげ～って思う。
-- **SCP-4183 自動収容プロトコル**
+- **[SCP-4183 自動収容プロトコル](https://scp-jp.wikidot.com/scp-4183)**
   物語として非常に良い。せつなさを感じる作品。
-- **SCP-2718 その後に起こるのは**
+- **[SCP-2718 その後に起こるのは](https://scp-jp.wikidot.com/scp-2718)**
   人によっては読む前後で世界が違って見えるかもしれない（悪い意味で）、そういう危険性を持った作品だと思う。
-- **SCP-3008 完全に普通の、ありきたりな古いイケア**
+- **[SCP-3008 完全に普通の、ありきたりな古いイケア](https://scp-jp.wikidot.com/scp-3008)**
   "異空間探索系"報告書の中でも独特の雰囲気で好き。イケアという点でイメージしやすいのもよい。
-- **SCP-3519 静かなる日々**
+- **[SCP-3519 静かなる日々](https://scp-jp.wikidot.com/scp-3519)**
   こういうタイプの Neutralized はだいたい好き。
-- **SCP-1970-JP 13**
+- **[SCP-1970-JP 13](https://scp-jp.wikidot.com/scp-1970-jp)**
   「悪のコンテスト」の優勝作としてふさわしい、血も涙もない収容プロトコルでよい。
-- **SCP-161-JP 伊れない病**
+- **[SCP-161-JP 伊れない病](https://scp-jp.wikidot.com/scp-161-jp)**
   こういう形でゾっとさせられるのは好き。`,
       credit: "ロゴ: Aelanna（Wikimedia Commons「SCP Foundation (emblem).svg」）。このシールの画像も [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.ja)"
     },
