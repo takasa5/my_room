@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const MD = require("../md.js");
 
 const root = path.join(__dirname, "..");
 const errors = [];
@@ -259,6 +260,23 @@ function checkSleep() {
   if (!sl.nights.some((n) => n !== null)) fail("SLEEP.nights", "記録が 1 晩もない");
 }
 
+// likes.js の note・credit は md.js の書き方で書く。index.html はリンクを http(s) のものだけ、画像を likes/ のものだけ出すので、
+// それ以外はここで止める。画像は写真のシールの下に並べるので、本文（stickers の note）でだけ使える
+function checkMd(where, src, used, imagesOk) {
+  const { links, images } = MD.refs(MD.parse(src));
+  for (const href of links) {
+    let ok = false;
+    try { ok = /^https?:$/.test(new URL(href).protocol) && /^https?:\/\//.test(href); } catch {}
+    if (!ok) fail(where, `リンク先 "${href}" を http:// か https:// の URL にする`);
+  }
+  for (const img of images) {
+    if (!imagesOk) fail(where, `画像 "${img}" はシールの note にだけ置ける`);
+    else if (!/^likes\/[\w.-]+\.(webp|png|jpg)$/.test(img)) fail(where, `画像 "${img}" は likes/ の画像（webp・png・jpg）にする`);
+    else if (!fs.existsSync(path.join(root, img))) fail(where, `${img} がない`);
+    else used.add(img);
+  }
+}
+
 // likes.js は手で書く。index.html は image を likes/ から読み、shape でシールの形を決める。
 // likes-layout.js は並べ替え（?item=mug&edit）が書き出す置き場所。どちらも公開物（scripts/build-site.js）に入る
 function checkLikes() {
@@ -275,7 +293,7 @@ function checkLikes() {
   else lk.stickers.forEach((st, i) => {
     const w = `LIKES.stickers[${i}]`;
     if (!isObj(st)) { fail(w, "オブジェクトにする"); return; }
-    checkKeys(w, st, ["name", "shape", "image", "tag", "note", "link", "credit", "kira"]);
+    checkKeys(w, st, ["name", "shape", "image", "tag", "note", "credit", "kira"]);
     if (!isText(st.name)) fail(`${w}.name`, "空でない文字列にする");
     else if (names.has(st.name)) fail(`${w}.name`, `"${st.name}" が 2 つある（置き場所は名前で引く）`);
     else names.add(st.name);
@@ -286,21 +304,16 @@ function checkLikes() {
     else used.add(st.image);
     for (const k of ["tag", "note", "credit"]) if (k in st && !isText(st[k])) fail(`${w}.${k}`, "空でない文字列にする（使わないなら書かない）");
     if ("kira" in st && st.kira !== true) fail(`${w}.kira`, "true にする（キラにしないなら書かない）");
-    if ("link" in st) {
-      if (!isObj(st.link)) fail(`${w}.link`, "{ label, url } にする");
-      else {
-        checkKeys(`${w}.link`, st.link, ["label", "url"]);
-        if (!isText(st.link.label)) fail(`${w}.link.label`, "空でない文字列にする");
-        if (!isHttps(st.link.url)) fail(`${w}.link.url`, "https:// の URL にする");
-      }
-    }
+    for (const k of ["note", "credit"]) if (isText(st[k])) checkMd(`${w}.${k}`, st[k], used, k === "note");
   });
   if (!Array.isArray(lk.dislikes)) fail("LIKES.dislikes", "配列にする（無ければ空）");
   else lk.dislikes.forEach((d, i) => {
     const w = `LIKES.dislikes[${i}]`;
     if (!isObj(d)) { fail(w, "オブジェクトにする"); return; }
-    checkKeys(w, d, ["text"]);
+    checkKeys(w, d, ["text", "note"]);
     if (!isText(d.text)) fail(`${w}.text`, "空でない文字列にする");
+    if ("note" in d && !isText(d.note)) fail(`${w}.note`, "空でない文字列にする（使わないなら書かない）");
+    else if (isText(d.note)) checkMd(`${w}.note`, d.note, used, false);
   });
   // 公開物には likes/ を丸ごと入れるので、使っていない画像を残さない
   for (const f of fs.readdirSync(path.join(root, "likes"))) {

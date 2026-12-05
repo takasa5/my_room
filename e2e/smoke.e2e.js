@@ -211,16 +211,16 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
     await next.click();
   }
   assert.deepEqual(seen.sort(), lk.stickers.map((s) => s.name).sort(), "出ていないか、2 回出ているシールがある");
-  assert.equal(await book.locator(".peeled li").count(), 0, "ページ送りで Dislikes が出た");
+  assert.equal(await book.locator(".peeled > li").count(), 0, "ページ送りで Dislikes が出た");
   await page.keyboard.press("ArrowRight");
-  assert.equal(await book.locator(".peeled li").count(), 0, "→ で Dislikes が出た");
+  assert.equal(await book.locator(".peeled > li").count(), 0, "→ で Dislikes が出た");
 
   // 右上のボタンで Dislikes に切り替わり、もう一度押すと Likes に戻る
   await book.locator(".to-dis").click();
-  assert.equal(await book.locator(".peeled li").count(), lk.dislikes.length);
+  assert.equal(await book.locator(".peeled > li").count(), lk.dislikes.length);
   assert.equal(await book.locator(".st").count(), 0);
   await book.locator(".to-dis").click();
-  assert.equal(await book.locator(".peeled li").count(), 0);
+  assert.equal(await book.locator(".peeled > li").count(), 0);
 
   // シールを押すと詳細のメモが出る。← → で隣のシールへ、Esc はメモだけ閉じる（パネルは開いたまま）
   const st = book.locator(".st").first();
@@ -230,9 +230,51 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.equal(await book.locator(".note h3").textContent(), name);
   await page.keyboard.press("ArrowRight");
   assert.notEqual(await book.locator(".note h3").textContent(), name);
+  // メモの prev / next を押しても送れる（押したあともメモは開いたまま）
+  await book.locator('.note button[data-d="-1"]').click();
+  assert.ok(await book.locator(".note").isVisible(), "prev を押したらメモが閉じた");
+  assert.equal(await book.locator(".note h3").textContent(), name);
+  await book.locator('.note button[data-d="1"]').click();
+  assert.ok(await book.locator(".note").isVisible(), "next を押したらメモが閉じた");
+  assert.notEqual(await book.locator(".note h3").textContent(), name);
   await page.keyboard.press("Escape");
   assert.ok(await book.locator(".note").isHidden());
   assert.ok(await page.locator("#panel").evaluate((d) => d.open), "Esc でパネルまで閉じた");
+
+  // 本文（note）の書き方: リストとリンクを書いたシールまで → で送り、リストとリンクが出ている
+  const goTo = async (target) => {
+    for (let n = 0; n < lk.stickers.length && await book.locator(".note h3").textContent() !== target; n++) await page.keyboard.press("ArrowRight");
+    assert.equal(await book.locator(".note h3").textContent(), target, "→ で送っても出てこない");
+  };
+  const rich = lk.stickers.find((s) => s.note && /^ *- /m.test(s.note) && /\]\(https?:\/\//.test(s.note));
+  assert.ok(rich, "リストとリンクを本文に書いたシールがない（テストの前提）");
+  await st.click();
+  await goTo(rich.name);
+  const links = await page.evaluate((src) => MD.refs(MD.parse(src)).links, rich.note);
+  assert.deepEqual(await book.locator(".note .body a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))), links);
+  assert.ok(await book.locator(".note .body a").evaluateAll((as) => as.every((a) => a.target === "_blank" && a.rel === "noopener")), "本文のリンクが新しいタブで開かない");
+  assert.ok(await book.locator(".note .body li").count() > 0, "本文のリストが出ていない");
+  // 一番長い本文でも、メモはシール帳からはみ出さない（本文の中で縦に送る）
+  const fits = () => page.evaluate(() => {
+    const b = document.querySelector("#panel .book").getBoundingClientRect(), n = document.querySelector("#panel .book .note").getBoundingClientRect();
+    return n.top >= b.top - 1 && n.bottom <= b.bottom + 1;
+  });
+  const longest = lk.stickers.filter((s) => s.note).sort((a, b) => b.note.length - a.note.length)[0];
+  await goTo(longest.name);
+  assert.ok(await fits(), "詳細のメモがシール帳の上下にはみ出している");
+  // 本文の画像は公開物から読め、読めて高さが変わったあともはみ出さない
+  const pictured = lk.stickers.find((s) => s.note && /^!\[/m.test(s.note));
+  assert.ok(pictured, "本文に画像を置いたシールがない（テストの前提）");
+  await goTo(pictured.name);
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => im.complete));
+  assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "本文の画像が読めていない");
+  assert.ok(await fits(), "本文の画像が読めたあと、詳細のメモがシール帳の上下にはみ出している");
+  await page.keyboard.press("Escape");
+
+  // Dislikes の補足（note）は名前の下に出る
+  await book.locator(".to-dis").click();
+  assert.equal(await book.locator(".peeled > li .why").count(), lk.dislikes.filter((d) => d.note).length);
+  await book.locator(".to-dis").click();
 }));
 
 test("パソコンを押すと GitHub の草とリポジトリのカードが出る", () => withPage("computer", {}, async (page) => {

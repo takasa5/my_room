@@ -348,11 +348,24 @@
   }
   .panel-body .book .note small { display: block; font-size: 10px; color: var(--muted); letter-spacing: .06em; padding-right: 24px; }
   .panel-body .book .note h3 { margin: 2px 0 6px; font-size: 15px; line-height: 1.4; }
-  .panel-body .book .note p { margin: 0; font-size: 12px; line-height: 22px; background: repeating-linear-gradient(transparent 0 21px, rgba(52,58,69,.8) 21px 22px); }
-  .panel-body .book .note a.more { display: inline-block; border: none; padding: 0; margin-top: 6px; font-size: 11px; color: var(--muted); }
-  .panel-body .book .note a.more::before { content: none; }
-  .panel-body .book .note a.more:hover, .panel-body .book .note a.more:focus-visible { color: var(--hot); }
+  /* 本文（likes.js の note）。長いときはメモの中で縦に送る */
+  .panel-body .book .note .body { max-height: min(300px, 46vh); overflow-y: auto; overscroll-behavior: contain; margin-right: -8px; padding-right: 8px; font-size: 12px; line-height: 22px; }
+  .panel-body .book .note .body > * + * { margin-top: 8px; }
+  .panel-body .book .note .body p { margin: 0; background: repeating-linear-gradient(transparent 0 21px, rgba(52,58,69,.8) 21px 22px); }
+  .panel-body .book .note .body ul { display: block; list-style: disc; margin: 0; padding-left: 1.2em; line-height: 1.55; }
+  .panel-body .book .note .body ul ul { list-style: circle; }
+  .panel-body .book .note .body li + li, .panel-body .book .note .body li > ul { margin-top: 4px; }
+  .panel-body .book .note .body blockquote { margin: 0; padding-left: 8px; border-left: 2px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
+  .panel-body .book .note .body blockquote p { background: none; }
+  .panel-body .book .note .body figure { margin: 0; }
+  .panel-body .book .note .body figure img { display: block; width: 100%; height: auto; margin: 0; border-radius: 2px; }
+  .panel-body .book .note .body figcaption { margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--muted); }
+  .panel-body .book .note a { display: inline; border: none; padding: 0; font-size: inherit; color: var(--ink-strong); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+  .panel-body .book .note a:hover, .panel-body .book .note a:focus-visible { color: var(--hot); text-decoration-color: var(--hot); }
+  .panel-body .book .note a::before { content: none; }
+  .panel-body .book .note a::after { content: " ↗"; font-size: .85em; }
   .panel-body .book .note .credit { margin-top: 6px; font-size: 9px; color: var(--muted); }
+  .panel-body .book .note .credit p { margin: 0; }
   .panel-body .book .note .row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 10px; color: var(--muted); }
   .panel-body .book .note button { font: inherit; background: none; border: none; color: var(--muted); cursor: pointer; padding: 2px 4px; font-size: 12px; }
   .panel-body .book .note button:hover, .panel-body .book .note button:focus-visible { color: var(--hot); }
@@ -362,11 +375,14 @@
   /* Dislikes: 剥がした跡。点線の形に糊の跡 */
   .panel-body .book.dis .diary-nav { visibility: hidden; }   /* Dislikes にページ送りはない（高さは残して、切り替えで下が跳ねないように） */
   .panel-body .book .peeled { position: absolute; inset: 8cqw 6cqw 10cqw; margin: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4cqw 3cqw; }
-  .panel-body .book .peeled li {
+  .panel-body .book .peeled > li {
     position: relative; transform: rotate(calc(var(--r) * 1deg)); padding: 2.4cqw 3.4cqw; font-size: clamp(9px, 2.9cqw, 12px); color: var(--muted); line-height: 1.4;
     border: 1.5px dashed #3e4552; border-radius: 10px; background: radial-gradient(ellipse at 30% 40%, rgba(201,206,216,.05), transparent 60%);
   }
-  .panel-body .book .peeled li.o { border-radius: 999px; } .panel-body .book .peeled li.s { border-radius: 3px; }
+  .panel-body .book .peeled .why { margin-top: .3em; font-size: .85em; opacity: .8; }
+  .panel-body .book .peeled .why p, .panel-body .book .peeled .why ul { margin: 0; }
+  .panel-body .book .peeled .why ul { display: block; list-style: disc; padding-left: 1.1em; }
+  .panel-body .book .peeled > li.o { border-radius: 999px; } .panel-body .book .peeled > li.s { border-radius: 3px; }
 
   /* 並べ替え（?item=mug&edit）: ドラッグで移動、ホイールで大きさ、Shift+ホイールで傾き。触ったシールが一番上になる */
   .panel-body .book.editing .st { cursor: grab; transition: none; touch-action: none; }
@@ -467,7 +483,8 @@
   <script src="diary.js" defer></script>
   <script src="sleep.js" defer></script>
   <script src="lives.js" defer></script>
-  <script src="likes.js?v=1" defer></script>
+  <script src="md.js?v=1" defer></script>
+  <script src="likes.js?v=3" defer></script>
   <script src="likes-layout.js?v=1" defer></script>
   <script src="scene.js?v=25" defer></script>
   <!-- 訪問の計測（GoatCounter。Cookie を使わない）。読み込みで 1 回数え、小物を開いたときと外へのリンクを押したときは下の track() で数える。
@@ -805,6 +822,37 @@
       return { at, pages };
     }
 
+    // likes.js の note・credit（md.js が読んだ木）を要素にする。リンクは http(s) だけ、画像は likes/ のものだけ出す
+    function mdEls(blocks) {
+      const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+      const inl = (c) => c.map((n) => {
+        if (typeof n === "string") return document.createTextNode(n);
+        if (n.type === "br") return el("br");
+        if (n.type === "b") { const b = el("b"); b.append(...inl(n.c)); return b; }
+        if (!/^https?:\/\/\S+$/.test(n.href)) { const sp = el("span"); sp.append(...inl(n.c)); return sp; }
+        const a = el("a"); a.href = n.href; a.target = "_blank"; a.rel = "noopener"; a.append(...inl(n.c)); return a;
+      });
+      const block = (b) => {
+        if (b.type === "p") { const p = el("p"); p.append(...inl(b.c)); return p; }
+        if (b.type === "quote") { const q = el("blockquote"); q.append(...b.c.map(block).filter(Boolean)); return q; }
+        if (b.type === "ul") {
+          const ul = el("ul");
+          ul.append(...b.items.map((it) => { const li = el("li"); li.append(...inl(it.c)); if (it.ul) li.append(block(it.ul)); return li; }));
+          return ul;
+        }
+        if (b.type === "img" && /^likes\/[\w.-]+\.(webp|png|jpg)$/.test(b.src)) {
+          const f = el("figure"), img = el("img");
+          img.src = b.src; img.alt = b.alt; img.loading = "lazy";
+          img.addEventListener("error", () => img.remove());
+          f.append(img);
+          if (b.alt) { const c = el("figcaption"); c.textContent = b.alt; f.append(c); }
+          return f;
+        }
+        return null;
+      };
+      return MD.parse(blocks).map(block).filter(Boolean);
+    }
+
     function likesPart(lk, saved) {
       const stickers = lk.stickers;
       let { at, pages } = likesLayout(stickers, saved);   // pages: Likes のページ数（並べ替えでページを足すと増える）
@@ -869,6 +917,7 @@
             li.className = ["", "o", "s"][Math.floor(hash01(d.text, 5) * 3)];
             li.style.setProperty("--r", (hash01(d.text, 4) * 8 - 4).toFixed(1));
             li.append(d.text);
+            if (d.note) { const w = document.createElement("div"); w.className = "why"; w.append(...mdEls(d.note)); li.append(w); }
             return li;
           }));
           return pg;
@@ -905,22 +954,24 @@
         book.querySelectorAll(".st.on").forEach((e) => e.classList.remove("on"));
         const el = sheets.querySelector(`.st[data-name="${CSS.escape(name)}"]`);
         el.classList.add("on"); book.classList.add("focusing"); focused = name;
+        // ページをめくると押していたシールが消え、フォーカスがパネルの外に出て ← → が効かなくなるので、送った先のシールに移す
+        if (!panel.contains(document.activeElement)) el.focus({ preventScroll: true });
         note.innerHTML = `<button type="button" class="x" aria-label="詳細を閉じる">[x]</button><small></small><h3></h3>
           <div class="row"><button type="button" data-d="-1" aria-label="前のシール">‹ prev</button><span></span><button type="button" data-d="1" aria-label="次のシール">next ›</button></div>`;
         note.querySelector("small").textContent = s.tag ? "#" + s.tag : "";
         note.querySelector("h3").textContent = s.name;
         note.querySelector(".row span").textContent = `${order.indexOf(name) + 1} / ${order.length}`;
         const extras = [];
-        if (s.note) { const p = document.createElement("p"); p.textContent = s.note; extras.push(p); }
-        if (s.link) {
-          const a = document.createElement("a");
-          a.className = "more"; a.href = s.link.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = s.link.label + " ↗";
-          extras.push(a);
-        }
-        if (s.credit) { const c = document.createElement("div"); c.className = "credit"; c.textContent = s.credit; extras.push(c); }
+        if (s.note) { const b = document.createElement("div"); b.className = "body"; b.append(...mdEls(s.note)); extras.push(b); }
+        if (s.credit) { const c = document.createElement("div"); c.className = "credit"; c.append(...mdEls(s.credit)); extras.push(c); }
         note.querySelector("h3").after(...extras);
         note.hidden = false;
-        // 広い画面はシールの横（空いている側）、狭い画面はシールと反対側の上か下に横長で
+        place(el);
+        // 本文の画像は読めてから高さが決まるので、置き直す
+        note.querySelectorAll(".body img").forEach((im) => im.addEventListener("load", () => { if (focused === name) place(el); }));
+      }
+      // 広い画面はシールの横（空いている側）、狭い画面はシールと反対側の上か下に横長で
+      function place(el) {
         const bk = book.getBoundingClientRect(), r = el.getBoundingClientRect(), sh = sheets.getBoundingClientRect();
         const nw = note.offsetWidth, nh = note.offsetHeight;
         if (narrowBook.matches) {
@@ -941,8 +992,14 @@
       }
       const step = (d) => focusOn(order[(order.indexOf(focused) + d + order.length) % order.length]);
       note.addEventListener("click", (e) => {
+        // 送るとメモの中身を作り直すので、押したボタンは外れている。下の台紙の判定に回すと、メモの外を押したと見て閉じてしまう
+        e.stopPropagation();
         const b = e.target.closest("button");
-        if (b) b.classList.contains("x") ? unfocus() : step(Number(b.dataset.d));
+        if (!b) return;
+        if (b.classList.contains("x")) return unfocus();
+        step(Number(b.dataset.d));
+        // フォーカスは外れたボタンと一緒に消えるので、作り直した同じボタンに移す（← → と Esc が効くままにする）
+        note.querySelector(`button[data-d="${b.dataset.d}"]`).focus();
       });
       book.addEventListener("click", (e) => {
         if (editing) return;
