@@ -8,11 +8,21 @@
 //          "label" 画像なし。名前を書いたラベルシール（image を書かない）
 //   image  likes/ の画像。写真は scripts/make-sticker.py で作る。絵は Fluent Emoji（likes/fluent-emoji-LICENSE.txt）
 //   tag    任意。詳細のメモに小さく出す
-//   note   任意。ひとこと
-//   link   任意。{ label, url }。詳細のメモに「↗」で出す
-//   credit 任意。権利表記（CC BY の写真や、グッズの © など）。詳細のメモに小さく出す
+//   note   任意。詳細のメモの本文。下の「本文の書き方」で書く。長ければメモの中で縦に送る
+//   credit 任意。権利表記（CC BY の写真や、グッズの © など）。詳細のメモに小さく出す。リンクは本文と同じ書き方で書ける
 //   kira   任意。true でキラシール（絵の上に虹の箔。乗せると光る。詳細のメモを出している間は消す）
-// dislikes: 文字だけ。右上の「Dislikes →」で開く画面に「剥がした跡」として並べる
+// dislikes: 右上の「Dislikes →」で開く画面に「剥がした跡」として並べる
+//   text   名前
+//   note   任意。名前の下に小さく出す補足。本文と同じ書き方（画像は置けない）
+//
+// 本文の書き方（md.js が読む。npm run check がリンク先と画像を確かめる）
+//   空行で段落を分ける。段落の中の改行はそのまま改行になる
+//   - 項目          リスト。2 字下げると入れ子。字下げした続きの行は項目の中の改行
+//   > 文            引用
+//   [文字](https://〜)  リンク（http・https だけ。新しいタブで開く）
+//   **文字**        太字
+//   ![説明](likes/〜.webp)  画像（1 行にこれだけ。likes/ の画像だけ。説明は下に出す）
+//   \* \[ のように "\" を付けた記号はそのまま出す。文字列の中の改行は "\n" か、`…` で書く
 window.LIKES = {
   stickers: [
     { name: "いくら", shape: "cut", image: "likes/ikura.webp", tag: "食べ物" },
@@ -47,7 +57,7 @@ window.LIKES = {
     { name: "オオアリクイ", shape: "cut", image: "likes/anteater.webp", tag: "動物" },
     { name: "ムーミン", shape: "cut", image: "likes/moomin.webp", tag: "コンテンツ", credit: "© Moomin Characters™" },
     { name: "PUI PUI モルカー", shape: "cut", image: "likes/molcar.webp", tag: "コンテンツ" },
-    { name: "SCP Foundation", shape: "cut", image: "likes/scp.webp", tag: "コンテンツ", credit: "ロゴ: Aelanna（Wikimedia Commons「SCP Foundation (emblem).svg」）。このシールの画像も CC BY-SA 3.0", link: { label: "CC BY-SA 3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/deed.ja" } },
+    { name: "SCP Foundation", shape: "cut", image: "likes/scp.webp", tag: "コンテンツ", credit: "ロゴ: Aelanna（Wikimedia Commons「SCP Foundation (emblem).svg」）。このシールの画像も [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.ja)" },
     { name: "なかやまきんに君", shape: "cut", image: "likes/kinnikun.webp", tag: "コンテンツ" },
     { name: "桜井政博", shape: "cut", image: "likes/sakurai.webp", tag: "コンテンツ" },
     { name: "現実チャンネル", shape: "label", tag: "コンテンツ" },
