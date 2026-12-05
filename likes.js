@@ -53,7 +53,7 @@ window.LIKES = {
     { name: "英語の原題をカタカナと中点で書くやつ", shape: "label", tag: "概念", note: "キャッチ・ミー・イフ・ユー・キャン的なやつ（キャッチ・ミー・イフ・ユー・キャンは観てない）。" },
     { name: "川（河川敷）", shape: "cut", image: "likes/kasenjiki.webp", tag: "場所" },
     { name: "オウサマペンギン", shape: "cut", image: "likes/penguin.webp", tag: "動物", kira: true },
-    { name: "ゴールデンターキン", shape: "cut", image: "likes/takin.webp", tag: "動物", note: "多摩動物公園やアドベンチャーワールドで会える。\n\n- [多摩動物公園](https://www.tokyo-zoo.net/tama/blog/12162/index.html)のナズナさんとミナトくん\n- [アドベンチャーワールド](https://www.aws-s.com/topics/detail?id=top4548)のジャジャ、チマキ、テン" },
+    { name: "ゴールデンターキン", shape: "cut", image: "likes/takin.webp", tag: "動物", note: "多摩動物公園やアドベンチャーワールドで会える。\n\n![多摩動物公園のナズナさんとミナトくん](likes/note-takin-tama.webp)\n\n![アドベンチャーワールドのジャジャ、チマキ、テン](likes/note-takin-aw.webp)\n\n- [多摩動物公園のブログ](https://www.tokyo-zoo.net/tama/blog/12162/index.html)\n- [アドベンチャーワールドのお知らせ](https://www.aws-s.com/topics/detail?id=top4548)" },
     { name: "オオアリクイ", shape: "cut", image: "likes/anteater.webp", tag: "動物" },
     { name: "ムーミン", shape: "cut", image: "likes/moomin.webp", tag: "コンテンツ", credit: "© Moomin Characters™" },
     { name: "PUI PUI モルカー", shape: "cut", image: "likes/molcar.webp", tag: "コンテンツ" },
@@ -90,7 +90,13 @@ window.LIKES = {
       name: "カスタム君", shape: "cut", image: "likes/custom-kun.webp", tag: "コンテンツ", kira: true,
       note: `税関のイメージキャラクター。独特の解像度の粗さ、所属する税関によって解釈・デザインが異なる着ぐるみ、キャラクターがツボで好きになった。
 
-横浜税関庁舎にいるつぶれカスタム君がイチオシ。公式 SNS によく登場するぬいぐるみは非売品。なんで？
+![東京税関庁舎にいるカスタム君と、愛用のカスタム君ぬいぐるみマスコット](likes/note-custom-kun-tokyo.webp)
+
+![東京カスタム君と横浜カスタム君。あまり区別がつかない](likes/note-custom-kun-pair.webp)
+
+![公式 SNS によく登場するが、非売品のカスタム君ぬいぐるみ。なんで？](likes/note-custom-kun-plush.webp)
+
+![横浜税関庁舎にいるつぶれカスタム君（イチオシ）](likes/note-custom-kun-flat.webp)
 
 - [税関のカスタム君のページ](https://www.customs.go.jp/kyotsu/rules_c.htm)
 - [カスタム君の X](https://x.com/Custom_kun)`

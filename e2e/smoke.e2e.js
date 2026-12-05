@@ -248,13 +248,20 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.ok(await book.locator(".note .body a").evaluateAll((as) => as.every((a) => a.target === "_blank" && a.rel === "noopener")), "本文のリンクが新しいタブで開かない");
   assert.ok(await book.locator(".note .body li").count() > 0, "本文のリストが出ていない");
   // 一番長い本文でも、メモはシール帳からはみ出さない（本文の中で縦に送る）
-  const longest = lk.stickers.filter((s) => s.note).sort((a, b) => b.note.length - a.note.length)[0];
-  await goTo(longest.name);
-  const fits = await page.evaluate(() => {
+  const fits = () => page.evaluate(() => {
     const b = document.querySelector("#panel .book").getBoundingClientRect(), n = document.querySelector("#panel .book .note").getBoundingClientRect();
     return n.top >= b.top - 1 && n.bottom <= b.bottom + 1;
   });
-  assert.ok(fits, "詳細のメモがシール帳の上下にはみ出している");
+  const longest = lk.stickers.filter((s) => s.note).sort((a, b) => b.note.length - a.note.length)[0];
+  await goTo(longest.name);
+  assert.ok(await fits(), "詳細のメモがシール帳の上下にはみ出している");
+  // 本文の画像は公開物から読め、読めて高さが変わったあともはみ出さない
+  const pictured = lk.stickers.find((s) => s.note && /^!\[/m.test(s.note));
+  assert.ok(pictured, "本文に画像を置いたシールがない（テストの前提）");
+  await goTo(pictured.name);
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => im.complete));
+  assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "本文の画像が読めていない");
+  assert.ok(await fits(), "本文の画像が読めたあと、詳細のメモがシール帳の上下にはみ出している");
   await page.keyboard.press("Escape");
 
   // Dislikes の補足（note）は名前の下に出る

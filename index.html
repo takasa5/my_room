@@ -966,7 +966,12 @@
         if (s.credit) { const c = document.createElement("div"); c.className = "credit"; c.append(...mdEls(s.credit)); extras.push(c); }
         note.querySelector("h3").after(...extras);
         note.hidden = false;
-        // 広い画面はシールの横（空いている側）、狭い画面はシールと反対側の上か下に横長で
+        place(el);
+        // 本文の画像は読めてから高さが決まるので、置き直す
+        note.querySelectorAll(".body img").forEach((im) => im.addEventListener("load", () => { if (focused === name) place(el); }));
+      }
+      // 広い画面はシールの横（空いている側）、狭い画面はシールと反対側の上か下に横長で
+      function place(el) {
         const bk = book.getBoundingClientRect(), r = el.getBoundingClientRect(), sh = sheets.getBoundingClientRect();
         const nw = note.offsetWidth, nh = note.offsetHeight;
         if (narrowBook.matches) {
