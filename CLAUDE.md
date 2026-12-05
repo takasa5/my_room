@@ -21,6 +21,8 @@
 | `npm run e2e` | `index.html` を Chromium で開き、画面の主な流れを確かめる（`e2e/smoke.e2e.js`）。`md.js` の書き方の読み方もここで Node だけで確かめる（`e2e/md.e2e.js`） |
 | `node scripts/check-links.mjs` | ページに載せている公開 Notion サイトへのリンクが、ログインなしで開けるかを確かめる。Notion の API に問い合わせる |
 
+Claude Desktop で画面を確認したい・触りたいと言われたら、まずページを 1 枚の HTML にして（スクリプトと `likes/` の画像を埋め込む）ファイルで渡す。スクショや artifact の公開より先にこれを選ぶ。
+
 `check` と `e2e` は CI（`.github/workflows/test.yml`）で動く。PR で動き、main では `deploy.yml` が公開の前に呼ぶ（通らなければ公開しない）。初回は `npm ci` と `npx playwright-core install chromium` が必要。
 
 `data.js` に新しいキーを足したら、`scripts/check-data.js` も合わせて直す（知らないキーはエラーにしている）。
