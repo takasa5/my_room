@@ -393,6 +393,13 @@ window.DIARY = {
       "date": "2026-10-24",
       "image": "https://abstracted-lancer-5f0.notion.site/image/attachment%3Aca40fcf3-4a99-4aea-a071-7577a937bf70%3A1000013946.jpg?table=block&id=4218baf3-c04b-80e3-91a6-e5040785be03&spaceId=ad8c9002-f344-4410-aa98-22be72365f1e&width=800&cache=v2",
       "ratio": 0.983
+    },
+    {
+      "title": "2026/11-12",
+      "url": "https://abstracted-lancer-5f0.notion.site/42e8baf3c04b8006a3a7d67059a6ea67",
+      "date": "2026-12-06",
+      "image": "https://abstracted-lancer-5f0.notion.site/image/attachment%3A638dad5b-59b3-4aa9-8ace-76bef7eb213b%3A1000014014.jpg?table=block&id=42e8baf3-c04b-804c-9ac8-fc76cdde9f5d&spaceId=ad8c9002-f344-4410-aa98-22be72365f1e&width=800&cache=v2",
+      "ratio": 1
     }
   ]
 };
