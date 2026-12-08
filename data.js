@@ -2,7 +2,6 @@
 // 将来 Notion から同期する場合は、このファイルをバッチで生成し直せばよい。
 window.ROOM_DATA = {
   title: "My Room",
-  top: "https://abstracted-lancer-5f0.notion.site/ee7345238d91474d9cd093b9b24f0fea",
   items: {
     photo: {
       title: "🌇 All About Me",
