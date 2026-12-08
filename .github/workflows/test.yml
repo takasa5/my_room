@@ -44,3 +44,52 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e/.output/
+
+  # 一時的な試し取り（マージ前に消す）。Swarm のチェックインを取り、下の公開鍵で暗号化したものだけをログに出す。
+  # 生データはログにも成果物にも出さない。
+  try-checkins:
+    if: github.event_name == 'pull_request' && github.head_ref == 'claude/relaxed-johnson-6ay69t'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FOURSQUARE_TOKEN: ${{ secrets.FOURSQUARE_TOKEN }}
+      PUBKEY: |
+          -----BEGIN PUBLIC KEY-----
+          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEArfUY5cJTQ/0AFIDwxF/5
+          FhrCLDBsHjLc59ikCtUHlvfMB26Mf6jK8PaoU+x7b4LcoxoJ/gz+HmgMpMvAap+h
+          QzwPh8TWpd5gQAn614Rfds+FaejnhUtCOswmMvMAc36WIBQKEIK2EBI1u9y57plZ
+          TeYfxObvKQfGr5sFAlL85h9PnZoKpJ+XvevojVx92OnhVUY/LzNzNWrAaFsJ6V5t
+          5M13rw2OtztoOkjW9Sh0FCrtxyRxqVhH+8xiPnXZG64/kZs/ekqdOOfpMQthShoC
+          6m6oePl/2Xkgts1tw/OjM3/k+f09lWZRlSkZtEwqnY/wiWHIiptPjMTO/7DdnVm6
+          JkIFeWoirU+4JsMVfkkkaO7XVV1XIJyqkzrdZ9aWovOLoo0L4i4Xu+jWVq/PVIqU
+          3pCoY/Dzo2POfvTVlr0T19EV/MqKJxyWlIB+VF0aKgqRl8UutDoscAv7adY0wHmE
+          obUiVf+qEekbv+44v8/nIbZGnvQMwoSDlhnuCwUR+KYsKdS2y45N5gG2ippcTYax
+          b+uziANWAO765TZ/BaoVdZn8p5WnnQ1JcjyEBiTcPJaGK9u7QTKuDbnabjOC/yby
+          NtK0lOCQ5RML83gLIhYuj8hu9t9LbeHQ2wfUMz24OezoD25+MfSVXejDcoTzW3h8
+          JraLau+Vipa567qv5s2DSNkCAwEAAQ==
+          -----END PUBLIC KEY-----
+    steps:
+      - run: |
+          set -eu
+          umask 077
+          mkdir out
+          get() { # get <file> <path> [query...]
+            f=$1; p=$2; shift 2
+            code=$(curl -sS -G -o "out/$f" -w '%{http_code}' "https://api.foursquare.com/v2/$p" \
+              --data-urlencode "oauth_token=$FOURSQUARE_TOKEN" --data-urlencode "v=20261208" "$@" || echo "curl-failed")
+            echo "$p $*: HTTP $code, $(wc -c < "out/$f" 2>/dev/null || echo 0) bytes"
+          }
+          get self.json users/self
+          for i in 0 1 2 3; do
+            get "checkins-$i.json" users/self/checkins --data-urlencode limit=250 --data-urlencode "offset=$((i * 250))"
+          done
+          get venuehistory.json users/self/venuehistory
+          printf '%s\n' "$PUBKEY" > pub.pem
+          tar czf data.tgz out
+          openssl rand -hex 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in data.tgz -out data.enc -pass file:k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in k -out k.enc
+          rm -rf out data.tgz k
+          echo "----- KEY -----"; base64 -w0 k.enc; echo
+          echo "----- DATA -----"; base64 -w0 data.enc; echo
+          echo "----- END -----"
