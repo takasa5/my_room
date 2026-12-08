@@ -34,9 +34,8 @@ const sceneIds = new Set([...sceneSrc.matchAll(/\b[BSCR]\([^;]*?,\s*"([\w-]+)"\s
 if (!isObj(data)) {
   fail("data.js", "window.ROOM_DATA がオブジェクトになっていない");
 } else {
-  checkKeys("ROOM_DATA", data, ["title", "top", "items"]);
+  checkKeys("ROOM_DATA", data, ["title", "items"]);
   if (!isText(data.title)) fail("title", "空でない文字列にする");
-  if (!isHttps(data.top)) fail("top", "https:// の URL にする");
 
   if (!isObj(data.items) || Object.keys(data.items).length === 0) {
     fail("items", "1 つ以上の項目を持つオブジェクトにする");

@@ -453,9 +453,6 @@
   .thing .card:hover pre.crop { filter: brightness(1.25); }
   .thing .card:focus-visible { outline: 1px solid var(--hot); outline-offset: 8px; }
   @media (prefers-reduced-motion: reduce) { .thing { transition: none; opacity: 1; transform: none; } }
-
-  footer { margin-top: 28px; font-size: 11px; color: var(--muted); }
-  footer a { color: inherit; }
 </style>
 </head>
 <body>
@@ -505,8 +502,6 @@
     </div>
   </dialog>
 
-  <footer>source: <a id="src" href="#" target="_blank" rel="noopener">Notion</a></footer>
-
   <script src="data.js?v=22" defer></script>
   <script src="filmarks.js" defer></script>
   <script src="github.js" defer></script>
@@ -529,7 +524,6 @@
     const items = data.items;
     const pre = document.getElementById("room");
     const panel = document.getElementById("panel");
-    document.getElementById("src").href = data.top;
 
     // 文字変換のスタイル（scene.js の STYLES。?style=B のように切り替え可）
     const STYLE_KEY = new URLSearchParams(location.search).get("style") || Scene.DEFAULT_STYLE;
