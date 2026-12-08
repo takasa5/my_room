@@ -24,6 +24,18 @@ const FAKE_BOOKS = [
   { url: "https://booklog.jp/item/1/2", image: "https://example.test/book2.jpg", title: "本 2" }
 ];
 
+// 窓のパネルに出すチェックイン。checkins.js は週によって空のこともあるので、テストでは偽物を入れて開く
+const FAKE_CHECKINS = {
+  days: 7, count: 5,
+  checkins: [
+    { date: "2026-12-07", venue: "店 1", category: "Café", place: "東京都 港区",
+      photos: [1, 2, 3].map((n) => ({ url: `https://fastly.4sqi.net/img/general/width640/a${n}.jpg`, ratio: 0.75 })) },
+    { date: "2026-12-05", venue: "店 2", category: "Park", place: "Helsinki, Finland",
+      photos: [{ url: "https://fastly.4sqi.net/img/general/width640/b.jpg", ratio: 1.333 }] }
+  ]
+};
+const setCheckins = (page) => page.evaluate((ci) => { window.CHECKINS = ci; }, FAKE_CHECKINS);
+
 let server, base, browser;
 
 before(async () => {
@@ -367,6 +379,27 @@ test("ヘッドホンを押すと Spotify の画像と、行ったライブの�
   assert.equal(item(), null);
 }));
 
+test("窓を押すと写真付きのチェックインのカードが出て、写真を押すと次の写真になり、Swarm へのリンクがある", () => withPage("window", {}, async (page) => {
+  const data = await roomData(page);
+  await setCheckins(page);
+  const panel = await openPanel(page, "window");
+  const ci = FAKE_CHECKINS.checkins;
+  assert.equal(await panel.locator(".checkins-head b").textContent(), String(FAKE_CHECKINS.count));
+  assert.deepEqual(await panel.locator(".visit .venue").allTextContents(), ci.map((c) => c.venue));
+  assert.equal(await panel.locator(".visit").first().locator(".what").textContent(), `${ci[0].category} · ${ci[0].place}`);
+  // 写真が何枚もあるものだけ、押すと次の写真へ（最後の次は最初）
+  const first = panel.locator(".visit .shot").first(), img = first.locator("img");
+  await page.waitForFunction(() => document.querySelector("#panel .visit img").complete);
+  assert.equal(await img.getAttribute("src"), ci[0].photos[0].url);
+  assert.equal(await first.locator(".count").textContent(), "1 / 3");
+  for (const n of [1, 2, 0]) {
+    await first.click();
+    assert.equal(await img.getAttribute("src"), ci[0].photos[n].url);
+  }
+  assert.equal(await panel.locator(".visit").nth(1).locator(".count").count(), 0);
+  assert.equal(await panel.locator("a.checkins-more").getAttribute("href"), data.items.window.swarm);
+}));
+
 test("外部が全部落ちていても、部屋が描けてパネルが開く", () => withPage("offline", { offline: true }, async (page) => {
   const panel = await openPanel(page, "books");
   // 表紙が取れなければ枠ごと消える
@@ -396,6 +429,14 @@ test("外部が全部落ちていても、部屋が描けてパネルが開く",
   await page.waitForFunction(() => !document.querySelector("#panel .stub img"));
   const stubs = await page.evaluate(() => window.LIVES.lives.length);
   assert.equal(await music.locator(".lives a.stub .shot .note").count(), stubs);
+
+  // チェックインの写真が取れなくても、カード（場所と日付）は残る
+  await page.click("#panel-close");
+  await page.waitForSelector("#panel[open]", { state: "detached" });
+  await setCheckins(page);
+  const win = await openPanel(page, "window");
+  await page.waitForFunction(() => document.querySelectorAll("#panel .visit .shot .none").length === 2);
+  assert.equal(await win.locator(".visit .venue").count(), FAKE_CHECKINS.checkins.length);
 }));
 
 test("スマホの幅でも横にはみ出さない", () => withPage("mobile", { viewport: { width: 375, height: 812 } }, async (page) => {

@@ -9,6 +9,7 @@
 * `diary.js` は `scripts/fetch-diary.mjs` が公開 Notion サイトの Paper Diary から作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `sleep.js` は `scripts/fetch-sleep.mjs` が Google Health API（旧 Fitbit）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_HEALTH_REFRESH_TOKEN` を使う）。手で書き換えない。公開リポジトリなので、出すのは 1 晩につき入眠・起床・睡眠時間（5 分単位）だけにし、取った中身をログに出さない
 * `lives.js` は `scripts/fetch-lives.mjs` が公開 Notion サイトの Lives（ライブ履歴）から作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
+* `checkins.js` は `scripts/fetch-checkins.mjs` が Foursquare の API（Swarm のチェックイン）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `FOURSQUARE_TOKEN`（期限のないアクセストークン）を使う）。手で書き換えない。窓のパネルに出す。公開リポジトリなので、出すのは直近 1 週間の写真付きチェックインの 日付・場所の名前・カテゴリ・市区町村・写真 だけにし（時刻・緯度経度・住所・一言・一緒にいた人は出さない）、取った中身をログに出さない
 * `posts.js` は `scripts/fetch-posts.mjs` が公開 Notion サイトから作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `likes.js`：マグカップのパネル（Likes / Dislikes のシール帳）の中身。Notion から取らず、手で書く。シールの `note`（詳細のメモの本文）・`credit` と Dislikes の `note` は、`md.js` が読む Markdown に似た書き方（段落・リスト・引用・リンク・太字・`likes/` の画像。書き方は `likes.js` の頭）で書く。`likes-layout.js`：シールの置き場所。ページを `?item=mug&edit` で開いてドラッグで並べ、「配置をコピー」で書き出したもので置き換える
 * `likes/`：シールの画像。写真は `scripts/make-sticker.py` で背景を抜く（向きを直し、位置情報などのメタデータを消す）。元の写真はコミットしない。人が写り込んでいないかは、できた画像を目で確かめる。絵は Fluent Emoji（MIT。`likes/fluent-emoji-LICENSE.txt`）。キャラクター・実在の人物・商品の写真は、権利者のガイドラインを確かめてから使い、要る権利表記は `credit` に書く
@@ -17,7 +18,7 @@
 
 | コマンド | 中身 |
 | --- | --- |
-| `npm run check` | `data.js`・`filmarks.js`・`github.js`・`posts.js`・`diary.js`・`sleep.js`・`lives.js`・`likes.js`・`likes-layout.js` の形と、`likes/` に使っていない画像がないかを確かめる（`scripts/check-data.js`）。ブラウザも外部への通信も使わない |
+| `npm run check` | `data.js`・`filmarks.js`・`github.js`・`posts.js`・`diary.js`・`sleep.js`・`lives.js`・`checkins.js`・`likes.js`・`likes-layout.js` の形と、`likes/` に使っていない画像がないかを確かめる（`scripts/check-data.js`）。ブラウザも外部への通信も使わない |
 | `npm run e2e` | `index.html` を Chromium で開き、画面の主な流れを確かめる（`e2e/smoke.e2e.js`）。`md.js` の書き方の読み方もここで Node だけで確かめる（`e2e/md.e2e.js`） |
 | `node scripts/check-links.mjs` | ページに載せている公開 Notion サイトへのリンクが、ログインなしで開けるかを確かめる。Notion の API に問い合わせる |
 
