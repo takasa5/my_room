@@ -44,7 +44,7 @@ if (!isObj(data)) {
     for (const [id, it] of Object.entries(data.items)) {
       const w = `items.${id}`;
       if (!isObj(it)) { fail(w, "オブジェクトにする"); continue; }
-      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins"]);
+      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins", "swarm"]);
 
       // 押しても反応しない家具にならないよう、scene.js に同じ id の家具があること
       if (!sceneIds.has(id)) fail(w, `scene.js に id "${id}" の家具がない`);
@@ -96,6 +96,10 @@ if (!isObj(data)) {
       if ("lives" in it && it.lives !== true) fail(`${w}.lives`, "true にする（使わないなら書かない）");
       if ("likes" in it && it.likes !== true) fail(`${w}.likes`, "true にする（使わないなら書かない）");
       if ("checkins" in it && it.checkins !== true) fail(`${w}.checkins`, "true にする（使わないなら書かない）");
+      if ("swarm" in it) {
+        if (it.checkins !== true) fail(`${w}.swarm`, "checkins のパネルにだけ書ける");
+        if (!isHttps(it.swarm)) fail(`${w}.swarm`, "https:// の URL にする");
+      }
     }
 
     // filmarks.js は Actions がスクレイピングして作るので、中身の形もここで見る。
@@ -236,7 +240,7 @@ function checkDiary() {
 }
 
 // checkins.js は Actions が Foursquare から作る。index.html は写真の url をそのまま使う。
-// 公開リポジトリに載るので、決めた項目（日付・場所の名前・カテゴリ・市区町村・一言・写真）より多く出していないかもここで見る
+// 公開リポジトリに載るので、決めた項目（日付・場所の名前・カテゴリ・市区町村・写真）より多く出していないかもここで見る
 function checkCheckins() {
   const file = path.join(root, "checkins.js");
   if (!fs.existsSync(file)) { fail("checkins.js", "checkins: true の項目があるのにファイルがない"); return; }
@@ -252,12 +256,11 @@ function checkCheckins() {
   ci.checkins.forEach((c, i) => {
     const cw = `CHECKINS.checkins[${i}]`;
     if (!isObj(c)) { fail(cw, "オブジェクトにする"); return; }
-    checkKeys(cw, c, ["date", "venue", "category", "place", "shout", "photos"]);
+    checkKeys(cw, c, ["date", "venue", "category", "place", "photos"]);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) fail(`${cw}.date`, "YYYY-MM-DD にする（時刻は出さない）");
     else if (i > 0 && isObj(ci.checkins[i - 1]) && ci.checkins[i - 1].date < c.date) fail(`${cw}.date`, "新しい順に並べる");
     if (!isText(c.venue)) fail(`${cw}.venue`, "空でない文字列にする");
     for (const k of ["category", "place"]) if (typeof c[k] !== "string") fail(`${cw}.${k}`, "文字列にする");
-    if ("shout" in c && !isText(c.shout)) fail(`${cw}.shout`, "空でない文字列にする（ないなら書かない）");
     if (!Array.isArray(c.photos) || c.photos.length === 0) { fail(`${cw}.photos`, "1 枚以上の配列にする（写真付きのチェックインだけ出す）"); return; }
     c.photos.forEach((p, j) => {
       const pw = `${cw}.photos[${j}]`;

@@ -259,10 +259,9 @@
   .panel-body .visit .date em { font-style: normal; margin-left: 6px; font-size: 9px; }
   .panel-body .visit .venue { font-size: 13px; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .panel-body .visit .what { font-size: 11px; color: var(--muted); }
-  .panel-body .visit .shout { font-size: 11px; color: var(--ink-strong); }
-  .panel-body .visit .shout::before { content: "“"; color: var(--hot); margin-right: 2px; }
-  .panel-body .visit .shout::after { content: "”"; color: var(--hot); margin-left: 2px; }
   .panel-body .checkins .empty { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+  .panel-body a.checkins-more { border: none; padding: 0; margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+  .panel-body a.checkins-more::before { content: none; }
 
   /* ---- Likes / Dislikes（マグカップ）: シール帳。見開きのページに、シールを likes-layout.js の置き場所で貼る ---- */
   .panel-body .book { position: relative; margin-top: 16px; --sheet: #23262e; --die: #e9e4d8; }
@@ -651,7 +650,7 @@
         panel.classList.toggle("wide", !!(di && di.pages.length) || hasLives || hasLikes || !!ci);
         if (di && di.pages.length) extra.append(diaryPart(di));
         if (hasLikes) extra.append(likesPart(lk, window.LIKES_LAYOUT || {}));
-        if (ci) extra.append(checkinsPart(ci));
+        if (ci) extra.append(checkinsPart(ci, it.swarm));
         // ライブがあるときは、最近聴いた曲とライブを横に並べる箱に入れる
         const music = hasLives ? document.createElement("div") : extra;
         if (hasLives) { music.className = "music"; extra.append(music); }
@@ -827,8 +826,14 @@
     }
 
     // Check-ins（checkins.js）: 直近 1 週間の写真付きチェックインを、写真と場所のカードで並べる。
-    // 写真が何枚もあるチェックインは、写真を押すと次の写真へ（最後の次は最初）
-    function checkinsPart(ci) {
+    // 写真が何枚もあるチェックインは、写真を押すと次の写真へ（最後の次は最初）。swarm があれば下にフォローへのリンクを出す
+    function checkinsPart(ci, swarm) {
+      const followLink = () => {
+        const a = document.createElement("a");
+        a.href = swarm; a.target = "_blank"; a.rel = "noopener";
+        a.className = "checkins-more"; a.textContent = "follow me on Swarm ↗";
+        return a;
+      };
       const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
       const box = document.createElement("section");
       box.className = "checkins";
@@ -838,7 +843,9 @@
       if (!ci.checkins.length) {
         const p = document.createElement("p");
         p.className = "empty"; p.textContent = "この 1 週間は写真付きのチェックインがありません";
-        box.append(p); return box;
+        box.append(p);
+        if (swarm) box.append(followLink());
+        return box;
       }
       const ul = document.createElement("ul");
       ul.className = "visits";
@@ -853,11 +860,6 @@
         const shot = fig.querySelector(".shot"), img = shot.querySelector("img");
         fig.querySelector(".venue").textContent = c.venue;
         fig.querySelector(".what").textContent = [c.category, c.place].filter(Boolean).join(" · ");
-        if (c.shout) {
-          const s = document.createElement("span");
-          s.className = "shout"; s.textContent = c.shout;
-          fig.querySelector("figcaption").append(s);
-        }
         let n = 0;
         const count = document.createElement("span");
         count.className = "count"; count.setAttribute("aria-hidden", "true");
@@ -880,6 +882,7 @@
         li.append(fig); return li;
       }));
       box.append(ul);
+      if (swarm) box.append(followLink());
       return box;
     }
 

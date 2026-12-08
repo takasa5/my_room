@@ -1,8 +1,8 @@
 // Swarm（Foursquare）の直近 1 週間のチェックインを取ってきて checkins.js に書き出す。
 // 窓のパネルに出すのは、写真を付けたチェックインだけ。
 // Foursquare の v2 API（users/self/checkins）を、Secret の FOURSQUARE_TOKEN（期限のないアクセストークン）で読む。
-// 公開リポジトリに載るので、出すのは 日付・場所の名前・カテゴリ・市区町村・一言・写真 だけにする
-// （緯度経度・住所・時刻・一緒にいた人は出さない）。取った中身はログに出さない。
+// 公開リポジトリに載るので、出すのは 日付・場所の名前・カテゴリ・市区町村・写真 だけにする
+// （緯度経度・住所・時刻・一言・一緒にいた人は出さない）。取った中身はログに出さない。
 //   使い方: FOURSQUARE_TOKEN=… node scripts/fetch-checkins.mjs [日数]
 //   FOURSQUARE_JSON=<users/self/checkins の応答の JSON> を渡すと、取りに行かずにそれを使う（手元で形を確かめる用）
 import { readFileSync, writeFileSync } from "node:fs";
@@ -48,7 +48,7 @@ const checkins = recent
   .sort((a, b) => b.createdAt - a.createdAt)
   .map((c) => {
     const v = c.venue;
-    const one = {
+    return {
       date: dateOf(c),
       venue: v.name,
       category: (v.categories?.find((x) => x.primary) || v.categories?.[0])?.name || "",
@@ -58,8 +58,6 @@ const checkins = recent
         ratio: p.width && p.height ? Math.round((p.height / p.width) * 1000) / 1000 : 0.75,   // 高さ ÷ 幅
       })),
     };
-    if (c.shout) one.shout = c.shout;
-    return one;
   });
 
 writeFileSync(new URL("../checkins.js", import.meta.url),
