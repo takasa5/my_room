@@ -232,6 +232,37 @@
   .panel-body a.lives-more { border: none; padding: 0; margin-top: 6px; font-size: 11px; color: var(--muted); text-align: right; }
   .panel-body a.lives-more::before { content: none; }
 
+  /* ---- Check-ins（窓）: 直近 1 週間の写真付きチェックイン。写真を押すと同じチェックインの次の写真へ ---- */
+  .panel-body .checkins { margin-top: 4px; }
+  .panel-body .checkins-head { display: flex; align-items: baseline; gap: 8px; }
+  .panel-body .checkins-head small { font-size: 10px; color: var(--muted); letter-spacing: .12em; margin-right: auto; }
+  .panel-body .checkins-head b { font-size: 26px; line-height: 1; color: var(--hot); }
+  .panel-body .checkins-head span { font-size: 11px; color: var(--muted); }
+  .panel-body .visits { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 780px) { .panel-body .visits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .panel-body .visit { margin: 0; }
+  .panel-body .visit .shot {
+    display: block; position: relative; width: 100%; padding: 0; border: none; border-radius: 3px; overflow: hidden;
+    aspect-ratio: 4 / 3; background: #262a33; cursor: default; font: inherit; color: inherit;
+  }
+  .panel-body .visit .shot.many { cursor: pointer; }
+  .panel-body .visit .shot img { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; }
+  .panel-body .visit .shot .none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--line); font-size: 22px; }
+  .panel-body .visit .shot:focus-visible { outline: 1px solid var(--hot); outline-offset: 2px; }
+  .panel-body .visit .count {
+    position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 9px;
+    background: rgba(21, 23, 28, .72); color: var(--ink-strong); font-size: 10px; letter-spacing: .04em;
+  }
+  .panel-body .visit .shot.many:hover .count { color: var(--hot); }
+  .panel-body .visit figcaption { padding: 7px 1px 0; display: grid; gap: 2px; min-width: 0; }
+  .panel-body .visit .date { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+  .panel-body .visit .date em { font-style: normal; margin-left: 6px; font-size: 9px; }
+  .panel-body .visit .venue { font-size: 13px; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel-body .visit .what { font-size: 11px; color: var(--muted); }
+  .panel-body .checkins .empty { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+  .panel-body a.checkins-more { border: none; padding: 0; margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+  .panel-body a.checkins-more::before { content: none; }
+
   /* ---- Likes / Dislikes（マグカップ）: シール帳。見開きのページに、シールを likes-layout.js の置き場所で貼る ---- */
   .panel-body .book { position: relative; margin-top: 16px; --sheet: #23262e; --die: #e9e4d8; }
   .panel-body .book-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; font-size: 10px; color: var(--muted); letter-spacing: .12em; }
@@ -471,13 +502,14 @@
     </div>
   </dialog>
 
-  <script src="data.js?v=21" defer></script>
+  <script src="data.js?v=22" defer></script>
   <script src="filmarks.js" defer></script>
   <script src="github.js" defer></script>
   <script src="posts.js" defer></script>
   <script src="diary.js" defer></script>
   <script src="sleep.js" defer></script>
   <script src="lives.js" defer></script>
+  <script src="checkins.js" defer></script>
   <script src="md.js?v=1" defer></script>
   <script src="likes.js?v=3" defer></script>
   <script src="likes-layout.js?v=1" defer></script>
@@ -608,9 +640,11 @@
         const hasLives = !!(li && li.total);
         const lk = it.likes && window.LIKES;        // likes.js が無い・空なら何も出さない
         const hasLikes = !!(lk && lk.stickers.length);
-        panel.classList.toggle("wide", !!(di && di.pages.length) || hasLives || hasLikes);
+        const ci = it.checkins && window.CHECKINS;  // checkins.js が無ければ何も出さない
+        panel.classList.toggle("wide", !!(di && di.pages.length) || hasLives || hasLikes || !!ci);
         if (di && di.pages.length) extra.append(diaryPart(di));
         if (hasLikes) extra.append(likesPart(lk, window.LIKES_LAYOUT || {}));
+        if (ci) extra.append(checkinsPart(ci, it.swarm));
         // ライブがあるときは、最近聴いた曲とライブを横に並べる箱に入れる
         const music = hasLives ? document.createElement("div") : extra;
         if (hasLives) { music.className = "music"; extra.append(music); }
@@ -782,6 +816,67 @@
       more.href = li.url; more.target = "_blank"; more.rel = "noopener";
       more.className = "lives-more"; more.textContent = `all ${li.total} shows ↗`;
       box.append(more);
+      return box;
+    }
+
+    // Check-ins（checkins.js）: 直近 1 週間の写真付きチェックインを、写真と場所のカードで並べる。
+    // 写真が何枚もあるチェックインは、写真を押すと次の写真へ（最後の次は最初）。swarm があれば下にフォローへのリンクを出す
+    function checkinsPart(ci, swarm) {
+      const followLink = () => {
+        const a = document.createElement("a");
+        a.href = swarm; a.target = "_blank"; a.rel = "noopener";
+        a.className = "checkins-more"; a.textContent = "follow me on Swarm ↗";
+        return a;
+      };
+      const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      const box = document.createElement("section");
+      box.className = "checkins";
+      box.setAttribute("aria-label", "最近のチェックイン");
+      box.innerHTML = `<div class="checkins-head"><small>THIS WEEK</small><b></b><span>check-ins in the last ${ci.days} days</span></div>`;
+      box.querySelector(".checkins-head b").textContent = ci.count;
+      if (!ci.checkins.length) {
+        const p = document.createElement("p");
+        p.className = "empty"; p.textContent = "この 1 週間は写真付きのチェックインがありません";
+        box.append(p);
+        if (swarm) box.append(followLink());
+        return box;
+      }
+      const ul = document.createElement("ul");
+      ul.className = "visits";
+      ul.replaceChildren(...ci.checkins.map((c) => {
+        const li = document.createElement("li"), fig = document.createElement("figure");
+        fig.className = "visit";
+        const d = new Date(c.date + "T00:00:00Z");
+        const many = c.photos.length > 1;
+        fig.innerHTML = `<button type="button" class="shot"><img alt=""></button><figcaption>
+          <span class="date">${c.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
+          <span class="venue"></span><span class="what"></span></figcaption>`;
+        const shot = fig.querySelector(".shot"), img = shot.querySelector("img");
+        fig.querySelector(".venue").textContent = c.venue;
+        fig.querySelector(".what").textContent = [c.category, c.place].filter(Boolean).join(" · ");
+        let n = 0;
+        const count = document.createElement("span");
+        count.className = "count"; count.setAttribute("aria-hidden", "true");
+        const show = () => {
+          img.src = c.photos[n].url;
+          img.alt = `${c.venue} の写真` + (many ? `（${n + 1} / ${c.photos.length}）` : "");
+          count.textContent = `${n + 1} / ${c.photos.length}`;
+          if (many) new Image().src = c.photos[(n + 1) % c.photos.length].url;   // 次の写真を先に読んでおく
+        };
+        img.addEventListener("error", () => {   // 取れなければ写真のない枠にする
+          const none = document.createElement("span"); none.className = "none"; none.textContent = "⌖"; none.setAttribute("aria-hidden", "true");
+          img.hidden = true; shot.prepend(none);
+        });
+        if (many) {
+          shot.classList.add("many"); shot.append(count);
+          shot.setAttribute("aria-label", `${c.venue} の次の写真`);
+          shot.addEventListener("click", () => { n = (n + 1) % c.photos.length; show(); });
+        } else shot.tabIndex = -1;
+        show();
+        li.append(fig); return li;
+      }));
+      box.append(ul);
+      if (swarm) box.append(followLink());
       return box;
     }
 
@@ -1295,6 +1390,9 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       }
       if (window.LIVES && Object.values(items).some((it) => it.lives)) {
         window.LIVES.lives.forEach((l) => { if (l.image) { const im = new Image(); im.src = l.image; preloaded.push(im); } });
+      }
+      if (window.CHECKINS && Object.values(items).some((it) => it.checkins)) {
+        window.CHECKINS.checkins.forEach((c) => { const im = new Image(); im.src = c.photos[0].url; preloaded.push(im); });
       }
       if (window.LIKES && Object.values(items).some((it) => it.likes)) {
         window.LIKES.stickers.forEach((s) => { if (s.image) { const im = new Image(); im.src = s.image; preloaded.push(im); } });

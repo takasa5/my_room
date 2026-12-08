@@ -211,7 +211,7 @@ jobs:
               繋がるのは https://filmarks.com と https://abstracted-lancer-5f0.notion.site だけ。本文は `.auto-fix/peek/` に保存される
             - 取得スクリプトを試す: `node scripts/fetch-filmarks.mjs tks5 8`、`node scripts/fetch-posts.mjs 5`、`node scripts/fetch-diary.mjs 800`、`node scripts/fetch-lives.mjs 3 3`
             - 形の確認: `npm run check`
-            - GitHub（トークンが要る）と Sleep（Google の Secret が要る）は、この job では動かせない。ログとコードから判断する
+            - GitHub（トークンが要る）と Sleep（Google の Secret が要る）と Check-ins（Foursquare の Secret が要る）は、この job では動かせない。ログとコードから判断する
 
             ## 決め方
             - 原因が取得スクリプトのコード（取得先の HTML・API の形が変わった、スクリプトのバグなど）にあり、
@@ -225,7 +225,8 @@ jobs:
             - body: Markdown・日本語。失敗した取得先、エラーの要点、原因、
               fix なら直し方と試したコマンドとその結果、report なら持ち主がやるべきことの手順。
               Sleep で `invalid_grant` などトークンのエラーなら、refresh token を取り直して Secret `GOOGLE_HEALTH_REFRESH_TOKEN` を更新する手順を書く
-            - body は公開リポジトリの PR・Issue にそのまま載る。トークンや Secret、睡眠データの中身、ログの個人的な値は書かない
+              Check-ins で `invalid_auth` などトークンのエラーなら、Foursquare の許可画面からアクセストークンを取り直して Secret `FOURSQUARE_TOKEN` を更新する手順を書く
+            - body は公開リポジトリの PR・Issue にそのまま載る。トークンや Secret、睡眠データやチェックインの中身、ログの個人的な値は書かない
 
       # 取得スクリプトへの変更だけを差分にする（取得で書き換わったデータファイルなどは含めない）。
       # 変えてよいファイルかどうかは、verify と publish が main の checkout の上でもう一度確かめる

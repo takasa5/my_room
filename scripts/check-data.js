@@ -43,7 +43,7 @@ if (!isObj(data)) {
     for (const [id, it] of Object.entries(data.items)) {
       const w = `items.${id}`;
       if (!isObj(it)) { fail(w, "オブジェクトにする"); continue; }
-      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes"]);
+      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins", "swarm"]);
 
       // 押しても反応しない家具にならないよう、scene.js に同じ id の家具があること
       if (!sceneIds.has(id)) fail(w, `scene.js に id "${id}" の家具がない`);
@@ -52,7 +52,7 @@ if (!isObj(data)) {
 
       // links は省ける（一覧のカードは links[0] を開き、ないときはパネルを開く）。ただしパネルに何も出ない小物にはしない
       if (!("links" in it)) {
-        if (!(it.sleep === true)) fail(`${w}.links`, "links を省けるのは、パネルに中身を出す小物（sleep など）だけ");
+        if (!(it.sleep === true || it.checkins === true)) fail(`${w}.links`, "links を省けるのは、パネルに中身を出す小物（sleep・checkins など）だけ");
       } else if (!Array.isArray(it.links) || it.links.length === 0) {
         fail(`${w}.links`, "1 件以上の配列にする（使わないならキーごと省く）");
       } else {
@@ -94,6 +94,11 @@ if (!isObj(data)) {
       if ("sleep" in it && it.sleep !== true) fail(`${w}.sleep`, "true にする（使わないなら書かない）");
       if ("lives" in it && it.lives !== true) fail(`${w}.lives`, "true にする（使わないなら書かない）");
       if ("likes" in it && it.likes !== true) fail(`${w}.likes`, "true にする（使わないなら書かない）");
+      if ("checkins" in it && it.checkins !== true) fail(`${w}.checkins`, "true にする（使わないなら書かない）");
+      if ("swarm" in it) {
+        if (it.checkins !== true) fail(`${w}.swarm`, "checkins のパネルにだけ書ける");
+        if (!isHttps(it.swarm)) fail(`${w}.swarm`, "https:// の URL にする");
+      }
     }
 
     // filmarks.js は Actions がスクレイピングして作るので、中身の形もここで見る。
@@ -105,6 +110,7 @@ if (!isObj(data)) {
     if (Object.values(data.items).some((it) => isObj(it) && it.sleep === true)) checkSleep();
     if (Object.values(data.items).some((it) => isObj(it) && it.lives === true)) checkLives();
     if (Object.values(data.items).some((it) => isObj(it) && it.likes === true)) checkLikes();
+    if (Object.values(data.items).some((it) => isObj(it) && it.checkins === true)) checkCheckins();
   }
 }
 
@@ -229,6 +235,39 @@ function checkDiary() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) fail(`${pw}.date`, "YYYY-MM-DD にする");
     else if (i > 0 && isObj(di.pages[i - 1]) && di.pages[i - 1].date > p.date) fail(`${pw}.date`, "古い順に並べる（見開きの組がずれる）");
     if (!(typeof p.ratio === "number" && p.ratio > 0 && p.ratio < 10)) fail(`${pw}.ratio`, "画像の高さ÷幅（正の数）にする");
+  });
+}
+
+// checkins.js は Actions が Foursquare から作る。index.html は写真の url をそのまま使う。
+// 公開リポジトリに載るので、決めた項目（日付・場所の名前・カテゴリ・市区町村・写真）より多く出していないかもここで見る
+function checkCheckins() {
+  const file = path.join(root, "checkins.js");
+  if (!fs.existsSync(file)) { fail("checkins.js", "checkins: true の項目があるのにファイルがない"); return; }
+  const sb = { window: {} };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "checkins.js" });
+  const ci = sb.window.CHECKINS;
+  if (!isObj(ci)) { fail("checkins.js", "window.CHECKINS がオブジェクトになっていない"); return; }
+  checkKeys("CHECKINS", ci, ["days", "count", "checkins"]);
+  if (!isPosInt(ci.days)) fail("CHECKINS.days", "正の整数にする");
+  if (!(Number.isInteger(ci.count) && ci.count >= 0)) fail("CHECKINS.count", "0 以上の整数にする");
+  if (!Array.isArray(ci.checkins)) { fail("CHECKINS.checkins", "配列にする"); return; }
+  if (Number.isInteger(ci.count) && ci.checkins.length > ci.count) fail("CHECKINS.checkins", "count（その期間のチェックインの数）より多くしない");
+  ci.checkins.forEach((c, i) => {
+    const cw = `CHECKINS.checkins[${i}]`;
+    if (!isObj(c)) { fail(cw, "オブジェクトにする"); return; }
+    checkKeys(cw, c, ["date", "venue", "category", "place", "photos"]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) fail(`${cw}.date`, "YYYY-MM-DD にする（時刻は出さない）");
+    else if (i > 0 && isObj(ci.checkins[i - 1]) && ci.checkins[i - 1].date < c.date) fail(`${cw}.date`, "新しい順に並べる");
+    if (!isText(c.venue)) fail(`${cw}.venue`, "空でない文字列にする");
+    for (const k of ["category", "place"]) if (typeof c[k] !== "string") fail(`${cw}.${k}`, "文字列にする");
+    if (!Array.isArray(c.photos) || c.photos.length === 0) { fail(`${cw}.photos`, "1 枚以上の配列にする（写真付きのチェックインだけ出す）"); return; }
+    c.photos.forEach((p, j) => {
+      const pw = `${cw}.photos[${j}]`;
+      if (!isObj(p)) { fail(pw, "オブジェクトにする"); return; }
+      checkKeys(pw, p, ["url", "ratio"]);
+      if (!isHttps(p.url)) fail(`${pw}.url`, "https:// の URL にする");
+      if (!(typeof p.ratio === "number" && p.ratio > 0 && p.ratio < 10)) fail(`${pw}.ratio`, "写真の高さ÷幅（正の数）にする");
+    });
   });
 }
 
