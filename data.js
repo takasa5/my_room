@@ -73,6 +73,12 @@ window.ROOM_DATA = {
       // パネルに出す直近 26 週の入眠・起床。中身は sleep.js（scripts/fetch-sleep.mjs が生成）
       sleep: true
     },
+    window: {
+      title: "📍 Check-ins",
+      // 対応する Notion ページはないので links は書かない
+      // パネルに出す直近 1 週間の写真付きチェックイン（Swarm）。中身は checkins.js（scripts/fetch-checkins.mjs が生成）
+      checkins: true
+    },
     poker: {
       title: "🃏 Poker",
       links: [{ label: "Poker", url: "https://abstracted-lancer-5f0.notion.site/18e8baf3c04b80279dc1d5aea7c3518a" }]
