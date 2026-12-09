@@ -67,6 +67,8 @@ jobs:
           GOOGLE_HEALTH_REFRESH_TOKEN: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_HEALTH_REFRESH_TOKEN || '' }}
           # fetch-checkins.mjs が Foursquare の API に使う。ほかの取得先には渡さない
           FOURSQUARE_TOKEN: ${{ matrix.name == 'Check-ins' && secrets.FOURSQUARE_TOKEN || '' }}
+          # fetch-checkins.mjs が除外する市区町村（住んでいる場所の手がかりになるので、リポジトリに書かず Secret に置く）
+          CHECKINS_EXCLUDE_PLACES: ${{ matrix.name == 'Check-ins' && secrets.CHECKINS_EXCLUDE_PLACES || '' }}
           FETCH: ${{ matrix.run }}
           NAME: ${{ matrix.name }}
         run: |
