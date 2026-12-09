@@ -3,9 +3,11 @@
 // Foursquare の v2 API（users/self/checkins）を、Secret の FOURSQUARE_TOKEN（期限のないアクセストークン）で読む。
 // 公開リポジトリに載るので、出すのは 日付・場所の名前・カテゴリ・市区町村・写真 だけにする
 // （緯度経度・住所・時刻・一言・一緒にいた人は出さない）。取った中身はログに出さない。
-//   使い方: FOURSQUARE_TOKEN=… node scripts/fetch-checkins.mjs [日数]
+// 環境変数 CHECKINS_EXCLUDE_PLACES に並べた市区町村でのチェックインは、件数にも数えずに捨てる（書き方は checkins-exclude.mjs）。
+//   使い方: FOURSQUARE_TOKEN=… [CHECKINS_EXCLUDE_PLACES=…] node scripts/fetch-checkins.mjs [日数]
 //   FOURSQUARE_JSON=<users/self/checkins の応答の JSON> を渡すと、取りに行かずにそれを使う（手元で形を確かめる用）
 import { readFileSync, writeFileSync } from "node:fs";
+import { parseExcludes, isExcluded } from "./checkins-exclude.mjs";
 
 const days = Number(process.argv[2]) || 7;
 const API = "https://api.foursquare.com/v2";
@@ -42,7 +44,9 @@ function placeOf(loc = {}) {
   return [loc.state, city && city !== loc.state && !loc.state?.startsWith(city) ? city : ""].filter(Boolean).join(" ");
 }
 
-const recent = items.filter((c) => c.createdAt >= after && c.venue);
+const excludes = parseExcludes(process.env.CHECKINS_EXCLUDE_PLACES);
+if (!excludes.length) console.warn("CHECKINS_EXCLUDE_PLACES が空なので、どの市区町村も除外しない");
+const recent = items.filter((c) => c.createdAt >= after && c.venue && !isExcluded(c.venue.location, excludes));
 const checkins = recent
   .filter((c) => c.photos?.items?.length)
   .sort((a, b) => b.createdAt - a.createdAt)
