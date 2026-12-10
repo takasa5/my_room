@@ -2,7 +2,7 @@
 // 出力: cols×rows のセルごとに { 文字, 色, 家具ID }。
 
 // ---- 乱数・ハッシュ ---------------------------------------------------
-function mulberry32(a) {
+function mulberry32(a: number) {
   return function () {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -10,10 +10,10 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const hash2 = (a, b) => hash(a * 57.0 + b * 113.0);
-const frac = (x) => x - Math.floor(x);
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const hash2 = (a: number, b: number) => hash(a * 57.0 + b * 113.0);
+const frac = (x: number) => x - Math.floor(x);
+const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 // ---- 部屋の寸法（デスクに寄ったカメラ。奥の壁 z=RZ1 に机が付いている） ----
 const RX0 = -1.6, RX1 = 1.6, RY = 2.6, RZ0 = -2.5, RZ1 = 0.75;
@@ -30,7 +30,7 @@ const POSTER_TALL = { x0: 0.34, x1: 0.55, y0: 1.34, y1: 1.64 };   // モニタ�
 // 日記帳のコラージュ。見開きの左右のページ（ワールド座標の x 範囲）と、真ん中のリングの列。
 // 切り抜きは [u0, u1, v0, v1, 柄]。u はそのページの左→右、v は手前→奥（ページの下→上）
 
-const SCRAP: { z0: number, z1: number, ringX: number, rings: number, pages: { x0: number, x1: number, pieces: [number, number, number, number, string][] }[] } = {
+const SCRAP: { z0: number, z1: number, ringX: number, rings: number, pages: { x0: number, x1: number, pieces: [number, number, number, number, keyof typeof SCRAP_KIND][] }[] } = {
   z0: 0.05, z1: 0.32, ringX: -0.105, rings: 10,
   pages: [
     { x0: -0.31, x1: -0.121, pieces: [
@@ -45,29 +45,29 @@ const SCRAP: { z0: number, z1: number, ringX: number, rings: number, pages: { x0
 };
 // 切り抜きの柄。s, t は切り抜きの中の位置（0〜1、t は上ほど 1）
 const SCRAP_KIND = {
-  poster: (s, t) => t > 0.74 && t < 0.92 && s > 0.08 && frac(s * 4.5) < 0.7 ? [0.82, 0.16, 0.14]
+  poster: (s: number, t: number) => t > 0.74 && t < 0.92 && s > 0.08 && frac(s * 4.5) < 0.7 ? [0.82, 0.16, 0.14]
     : s > 0.35 && s < 0.55 && t < 0.62 && t > 0.1 ? [0.4, 0.38, 0.36] : [0.1, 0.1, 0.12],
-  ticket: (s, t) => (frac((s + t) * 6) < 0.5 ? [0.9, 0.78, 0.42] : [0.78, 0.82, 0.55]),
-  stamp: (s, t) => (Math.hypot(s - 0.5, (t - 0.5) * 0.6) < 0.28 && frac(t * 8) < 0.6 ? [0.78, 0.2, 0.2] : [0.95, 0.93, 0.9]),
-  wood(s, t) {
+  ticket: (s: number, t: number) => (frac((s + t) * 6) < 0.5 ? [0.9, 0.78, 0.42] : [0.78, 0.82, 0.55]),
+  stamp: (s: number, t: number) => (Math.hypot(s - 0.5, (t - 0.5) * 0.6) < 0.28 && frac(t * 8) < 0.6 ? [0.78, 0.2, 0.2] : [0.95, 0.93, 0.9]),
+  wood(s: number, t: number) {
     const bx = Math.floor(s * 4), by = Math.floor(t * 3), h = hash2(bx, by);
     if (h > 0.45 && frac(s * 4) > 0.15 && frac(s * 4) < 0.85 && frac(t * 3) > 0.25 && frac(t * 3) < 0.75)
       return frac(t * 3) > 0.62 ? [0.95, 0.9, 0.84] : [0.7, 0.48, 0.36];
     return t > 0.7 ? [0.22, 0.2, 0.2] : [0.58, 0.42, 0.28];
   },
-  sea(s, t) {
+  sea(s: number, t: number) {
     const body = Math.hypot((s - 0.55) * 1.4, t - 0.55) < 0.3, belly = Math.hypot((s - 0.6) * 1.6, t - 0.42) < 0.12;
     if (belly) return [0.95, 0.95, 0.95];
     if (body || Math.hypot((s - 0.2) * 2, t - 0.8) < 0.1) return [0.06, 0.07, 0.1];
     return [0.18 + 0.15 * t, 0.42 + 0.2 * t, 0.85];
   },
-  text: (s, t) => (s > 0.1 && s < 0.9 && frac(t * 7) < 0.35 && s < 0.3 + 0.6 * hash(Math.floor(t * 7)) ? [0.2, 0.2, 0.22] : [0.96, 0.95, 0.92]),
-  banner: (s, t) => (s > 0.08 && t > 0.2 && t < 0.85 && frac(s * 5) < 0.6 ? [0.98, 0.9, 0.35] : [0.13, 0.25, 0.68]),
-  diamond: (s, t) => (Math.abs(frac(s * 3) - 0.5) + Math.abs(frac(t * 3) - 0.5) < 0.28 ? [0.06, 0.06, 0.07] : [0.97, 0.96, 0.94]),
-  photo: (s, t) => (t > 0.6 ? [0.86, 0.72, 0.6] : [0.62 - 0.2 * frac(s * 3), 0.32, 0.22]),
-  ink: (s, t) => (Math.abs(Math.sin(s * 9 + t * 5) * 0.3 + 0.5 - t) < 0.06 + 0.05 * hash(Math.floor(s * 12)) ? [0.32, 0.4, 0.36] : [0.92, 0.94, 0.9]),
-  dots: (s, t) => (Math.abs(Math.hypot(frac(s * 2.2) - 0.5, frac(t * 3) - 0.5) - 0.3) < 0.06 ? [0.16, 0.18, 0.28] : [0.88, 0.82, 0.68]),
-  ad: (s, t) => (t > 0.38 && t < 0.62 && s > 0.06 && s < 0.9 ? (frac(s * 9) < 0.7 ? [0.97, 0.96, 0.94] : [0.82, 0.18, 0.12])
+  text: (s: number, t: number) => (s > 0.1 && s < 0.9 && frac(t * 7) < 0.35 && s < 0.3 + 0.6 * hash(Math.floor(t * 7)) ? [0.2, 0.2, 0.22] : [0.96, 0.95, 0.92]),
+  banner: (s: number, t: number) => (s > 0.08 && t > 0.2 && t < 0.85 && frac(s * 5) < 0.6 ? [0.98, 0.9, 0.35] : [0.13, 0.25, 0.68]),
+  diamond: (s: number, t: number) => (Math.abs(frac(s * 3) - 0.5) + Math.abs(frac(t * 3) - 0.5) < 0.28 ? [0.06, 0.06, 0.07] : [0.97, 0.96, 0.94]),
+  photo: (s: number, t: number) => (t > 0.6 ? [0.86, 0.72, 0.6] : [0.62 - 0.2 * frac(s * 3), 0.32, 0.22]),
+  ink: (s: number, t: number) => (Math.abs(Math.sin(s * 9 + t * 5) * 0.3 + 0.5 - t) < 0.06 + 0.05 * hash(Math.floor(s * 12)) ? [0.32, 0.4, 0.36] : [0.92, 0.94, 0.9]),
+  dots: (s: number, t: number) => (Math.abs(Math.hypot(frac(s * 2.2) - 0.5, frac(t * 3) - 0.5) - 0.3) < 0.06 ? [0.16, 0.18, 0.28] : [0.88, 0.82, 0.68]),
+  ad: (s: number, t: number) => (t > 0.38 && t < 0.62 && s > 0.06 && s < 0.9 ? (frac(s * 9) < 0.7 ? [0.97, 0.96, 0.94] : [0.82, 0.18, 0.12])
     : s > 0.62 ? [0.14, 0.45, 0.3] : [0.84, 0.2, 0.14])
 };
 
@@ -76,29 +76,29 @@ const M = (c: number[] | null, extra?: Record<string, any>): Mat => Object.assig
 const plaster = [0.80, 0.74, 0.66];
 
 const tex = {
-  floor(p) {
+  floor(p: Vec) {
     const w = 0.2, plank = Math.floor((p[0] + 10) / w);
     const k = 0.72 + 0.4 * hash(plank);
     return frac((p[0] + 10) / w) < 0.04 ? [0.25, 0.17, 0.11] : [0.56 * k, 0.38 * k, 0.24 * k];
   },
-  wall(p) {
+  wall(p: Vec) {
     const k = 0.96 + 0.04 * hash2(Math.floor(p[0] * 60 + p[2] * 60), Math.floor(p[1] * 60));
     return [plaster[0] * k, plaster[1] * k, plaster[2] * k];
   },
-  desk(p) {
+  desk(p: Vec) {
     const g = Math.sin(p[0] * 9 + Math.sin(p[2] * 23) * 0.8) * 0.5 + 0.5;
     const k = 0.85 + 0.18 * g + 0.05 * Math.sin(p[0] * 140);
     return [0.55 * k, 0.37 * k, 0.22 * k];
   },
   // 縦長ポスター: 白地に黄色の手書きタイトル、中央に電車の車内の写真帯（赤い座席・4人）
-  posterHappy(p) {
+  posterHappy(p: Vec) {
     const P = POSTER_TALL, u = (p[0] - P.x0) / (P.x1 - P.x0), v = (p[1] - P.y0) / (P.y1 - P.y0);
     const asp = (P.x1 - P.x0) / (P.y1 - P.y0);
-    const seg = (ax, ay, bx, by, w) => {
+    const seg = (ax: number, ay: number, bx: number, by: number, w: number) => {
       const vx = bx - ax, vy = by - ay, t = clamp(((u - ax) * vx * asp * asp + (v - ay) * vy) / (vx * vx * asp * asp + vy * vy), 0, 1);
       return Math.hypot((u - ax - vx * t) * asp, v - ay - vy * t) < w;
     };
-    const circ = (cx, cy, r) => Math.hypot((u - cx) * asp, v - cy) < r;
+    const circ = (cx: number, cy: number, r: number) => Math.hypot((u - cx) * asp, v - cy) < r;
     const paper = [0.96, 0.95, 0.91], ink = [0.12, 0.11, 0.1], yellow = [0.98, 0.78, 0.08];
     if (u < 0.03 || u > 0.97 || v < 0.02 || v > 0.98) return paper;
     // 上の小さな黒い2行（監督名）
@@ -136,7 +136,7 @@ const tex = {
     if (v > 0.08 && v < 0.09 && u > 0.05 && u < 0.95 && frac(u * 14) < 0.75) return [0.35, 0.34, 0.32];
     return paper;
   },
-  calendar(p) {
+  calendar(p: Vec) {
     const u = (p[0] - 0.86) / 0.28, v = (p[1] - 1.04) / 0.38;
     if (v > 0.82) return [0.78, 0.2, 0.17];
     if (v > 0.74) return [0.95, 0.94, 0.9];
@@ -148,14 +148,14 @@ const tex = {
     return [0.96, 0.95, 0.91];
   },
   // 文字の行が並んだ紙（回転した板のローカル座標 uv で描く）
-  paper(p, n, uv) {
+  paper(p: Vec, n: Vec, uv: number[] | null) {
     if (!uv || n[1] < 0.5) return [0.93, 0.92, 0.88];
     const [u, v] = uv, row = Math.floor(v * 22);
     if (v > 0.08 && v < 0.9 && u > 0.1 && frac(v * 22) < 0.3 && u < 0.2 + 0.7 * hash(row * 3.7 + p[1] * 900)) return [0.38, 0.38, 0.44];
     return [0.95, 0.94, 0.9];
   },
   // リングノートのクラフト紙のページに、チラシや切符の切り抜きを隙間なく貼ったコラージュ
-  scrapbook(p, n) {
+  scrapbook(p: Vec, n: Vec) {
     if (n[1] < 0.5) return [0.9, 0.86, 0.76];                       // 紙の束の小口
     const pg = p[0] < SCRAP.ringX ? SCRAP.pages[0] : SCRAP.pages[1];
     const u = (p[0] - pg.x0) / (pg.x1 - pg.x0), v = (p[2] - SCRAP.z0) / (SCRAP.z1 - SCRAP.z0);
@@ -172,19 +172,19 @@ const tex = {
     if (pg === SCRAP.pages[1] && u > 0.66 && u < 0.92 && v > 0.012 && v < 0.05 && frac(u * 30) < 0.55) return [0.3, 0.27, 0.24];
     return [0.66, 0.5, 0.33];                                       // クラフト紙
   },
-  keyboard(p, n) {
+  keyboard(p: Vec, n: Vec) {
     if (n[1] < 0.5) return [0.2, 0.2, 0.22];
     const u = (p[0] - 0.18) * 64, v = (p[2] - 0.2) * 32;
     return frac(u) < 0.18 || frac(v) < 0.2 ? [0.12, 0.12, 0.14] : [0.82, 0.81, 0.78];
   },
-  speaker(p, n) {
+  speaker(p: Vec, n: Vec) {
     if (n[2] > -0.5) return [0.16, 0.13, 0.11];
     const dx = p[0] - 0.03, d1 = dx * dx + (p[1] - 0.92) ** 2, d2 = dx * dx + (p[1] - 0.82) ** 2;
     if (d1 < 0.0006) return [0.55, 0.5, 0.42];
     if (d2 < 0.0022) return frac(Math.sqrt(d2) * 120) < 0.3 ? [0.2, 0.2, 0.2] : [0.05, 0.05, 0.05];
     return [0.14, 0.11, 0.09];
   },
-  mug(p, n) {
+  mug(p: Vec, n: Vec) {
     if (n[1] > 0.5) {
       const r = Math.hypot(p[0] + 0.45, p[2] - 0.2);
       return r < 0.037 ? [0.18, 0.09, 0.04] : [0.92, 0.9, 0.86];
@@ -192,7 +192,7 @@ const tex = {
     return Math.abs(p[1] - 0.82) < 0.012 ? [0.75, 0.22, 0.2] : [0.92, 0.9, 0.86];
   },
   // 写真立て: 中には平面の正三角形だけ（アイコン）
-  photo(p, n) {
+  photo(p: Vec, n: Vec) {
     if (n[2] > -0.5) return [0.3, 0.2, 0.12];                      // 側面・裏
     const u = (p[0] + 0.56) / 0.18, v = (p[1] - 0.75) / 0.22;
     if (u < 0.12 || u > 0.88 || v < 0.1 || v > 0.9) return [0.32, 0.21, 0.13];   // 木の枠
@@ -203,7 +203,7 @@ const tex = {
     return [0.93, 0.92, 0.88];                                      // 地（無地）
   },
   // 目覚まし時計: カメラの方を向いた側だけ白い文字盤（目盛りと針）、ほかは本体の色
-  clock(p, n) {
+  clock(p: Vec, n: Vec) {
     const v = [p[0] - CLOCK.x, p[1] - CLOCK.y, p[2] - CLOCK.z];
     if (n[0] * CLOCK_FACE.d[0] + n[1] * CLOCK_FACE.d[1] + n[2] * CLOCK_FACE.d[2] < 0.74) return [0.78, 0.16, 0.13];
     // 文字盤の中の位置（半径 1 で、u は右、w は上）
@@ -211,7 +211,7 @@ const tex = {
     const w = (v[0] * CLOCK_FACE.up[0] + v[1] * CLOCK_FACE.up[1] + v[2] * CLOCK_FACE.up[2]) / CLOCK.r;
     const ink = [0.1, 0.1, 0.11];
     // 針: 中心から角度 a（12 時から時計回り）へ長さ len の線分に近いか
-    const hand = (a, len, wd) => {
+    const hand = (a: number, len: number, wd: number) => {
       const hx = Math.sin(a), hy = Math.cos(a), t = clamp(u * hx + w * hy, 0, len);
       return Math.hypot(u - hx * t, w - hy * t) < wd;
     };
@@ -223,7 +223,7 @@ const tex = {
     if (r > 0.52 && r < 0.64 && Math.abs(frac(a / (Math.PI / 2) + 0.5) - 0.5) < 0.09) return ink;
     return [0.95, 0.93, 0.86];
   },
-  woodbox(p, n) {
+  woodbox(p: Vec, n: Vec) {
     if (n[1] > 0.5) return Math.abs(p[2] - 0.62) < 0.004 ? [0.2, 0.12, 0.07] : [0.6, 0.42, 0.26];
     return Math.abs(p[1] - 0.86) < 0.003 ? [0.2, 0.12, 0.07] : [0.5, 0.34, 0.2];
   }
@@ -231,7 +231,7 @@ const tex = {
 
 const emitTex = {
   // 携帯ゲーム機の画面: 空と地面と小さなキャラクター
-  handheld(p) {
+  handheld(p: Vec) {
     const u = (p[0] - 0.846) / 0.148, v = (p[1] - 0.765) / 0.09;    // v: 上ほど 1
     if (v < 0.28) return frac(u * 10) < 0.5 ? [0.3, 0.65, 0.2] : [0.24, 0.55, 0.16];
     if (Math.abs(u - 0.35) < 0.04 && v < 0.48) return [0.95, 0.3, 0.2];
@@ -240,14 +240,14 @@ const emitTex = {
     return [0.3, 0.55 + 0.25 * v, 0.95];
   },
   // ガラス越しに中の灯りが透けて見える筒。中心ほど・灯りの高さほど明るい
-  lantern(p) {
+  lantern(p: Vec) {
     const s2 = Math.min(1, ((p[0] - 0.03) / 0.056) ** 2);
     const dy = (p[1] - (0.75 + 0.115)) / 0.04;
     const glow = Math.exp(-dy * dy) * Math.pow(1 - s2, 1.5);
     const rim = Math.abs(Math.sqrt(s2) - 0.7) < 0.06 ? 0.12 : 0;     // ガラスの映り込み
     return [0.05 + 2.4 * glow + rim, 0.05 + 1.35 * glow + rim, 0.06 + 0.5 * glow + rim];
   },
-  monitor(p) {
+  monitor(p: Vec) {
     const u = (p[0] - 0.18) / 0.56, v = (p[1] - 0.9) / 0.32;
     if (v > 0.9) return [0.25, 0.25, 0.3];
     const row = Math.floor((0.9 - v) * 14);
@@ -260,21 +260,23 @@ const emitTex = {
 // ---- オブジェクト ------------------------------------------------------
 // 材質。c は色（tex で塗るときは null）。ほかの項目は M の第 2 引数で足す
 type Mat = { c: number[] | null, [k: string]: any };
+// 3 次元のベクトル・色（[x, y, z] / [r, g, b]）
+type Vec = number[];
 // 箱（k: 0）、球（1）、縦の円柱（2）、水平に回した箱（3）
-type Obj = { m: Mat, id: string } & (
+type Obj = { m: Mat, id: string | null } & (
   | { k: 0, b: number[] }
   | { k: 1, c: number[], r: number }
   | { k: 2, cx: number, cz: number, r: number, y0: number, y1: number }
-  | { k: 3, c: number[], h: number[], cos: number, sin: number });
+  | { k: 3, c: number[], h: number[], cos: number, sin: number, hb?: number[] });
 // 光線が当たったもの。o はオブジェクト、wall は部屋の壁・床・天井（ax は軸、side は向き）
 type Hit = { t: number, n: number[], o: Obj | null, wall?: { ax: number, side: number, t: number } | null };
 
 const objs: Obj[] = [];
-const B = (x0, y0, z0, x1, y1, z1, mat, id) => objs.push({ k: 0, b: [x0, y0, z0, x1, y1, z1], m: mat, id });
-const S = (cx, cy, cz, r, mat, id) => objs.push({ k: 1, c: [cx, cy, cz], r, m: mat, id });
-const C = (cx, cz, r, y0, y1, mat, id) => objs.push({ k: 2, cx, cz, r, y0, y1, m: mat, id });
+const B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, mat: Mat, id: string | null) => objs.push({ k: 0, b: [x0, y0, z0, x1, y1, z1], m: mat, id });
+const S = (cx: number, cy: number, cz: number, r: number, mat: Mat, id: string | null) => objs.push({ k: 1, c: [cx, cy, cz], r, m: mat, id });
+const C = (cx: number, cz: number, r: number, y0: number, y1: number, mat: Mat, id: string | null) => objs.push({ k: 2, cx, cz, r, y0, y1, m: mat, id });
 // 水平に角度 a（ラジアン）だけ回した箱。中心 (cx, cy, cz)、半分の大きさ (hx, hy, hz)
-const R = (cx, cy, cz, hx, hy, hz, a, mat, id) =>
+const R = (cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, a: number, mat: Mat, id: string | null) =>
   objs.push({ k: 3, c: [cx, cy, cz], h: [hx, hy, hz], cos: Math.cos(a), sin: Math.sin(a), m: mat, id });
 
 const white = M([0.9, 0.9, 0.88]), black = M([0.04, 0.04, 0.05]), metal = M([0.62, 0.62, 0.64]);
@@ -450,7 +452,7 @@ B(0.82, TOP, 0.52, 1.14, 0.92, 0.73, M(null, { tex: tex.woodbox }), "box");
 B(0.95, 0.92, 0.6, 1.01, 0.935, 0.64, metal, "box");
 
 // ---- ID ごとにグループ化（AABB で枝刈り） ---------------------------
-function bounds(o) {
+function bounds(o: Obj) {
   if (o.k === 0) return o.b.slice();
   if (o.k === 1) return [o.c[0] - o.r, o.c[1] - o.r, o.c[2] - o.r, o.c[0] + o.r, o.c[1] + o.r, o.c[2] + o.r];
   if (o.k === 3) {
@@ -473,7 +475,7 @@ const groups = [...groupMap.values()];
 const EPS = 1e-4;
 const H: Hit = { t: 0, n: [0, 0, 0], o: null, wall: null };
 
-function slab(ox, oy, oz, ix, iy, iz, b, tmax) {
+function slab(ox: number, oy: number, oz: number, ix: number, iy: number, iz: number, b: number[], tmax: number) {
   let t1 = (b[0] - ox) * ix, t2 = (b[3] - ox) * ix;
   let tn = Math.min(t1, t2), tf = Math.max(t1, t2), ax = 0;
   t1 = (b[1] - oy) * iy; t2 = (b[4] - oy) * iy;
@@ -490,7 +492,7 @@ function slab(ox, oy, oz, ix, iy, iz, b, tmax) {
 }
 slab.ax = 0;   // 最後に当たった面の軸（0: x, 1: y, 2: z）。slab が書き、hitObj が読む
 
-function hitObj(o, ox, oy, oz, dx, dy, dz, ix, iy, iz, tmax, out) {
+function hitObj(o: Obj, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, ix: number, iy: number, iz: number, tmax: number, out: Hit | null) {
   if (o.k === 0) {
     const t = slab(ox, oy, oz, ix, iy, iz, o.b, tmax);
     if (t < 0 || t >= tmax) return false;
@@ -564,7 +566,7 @@ function hitObj(o, ox, oy, oz, dx, dy, dz, ix, iy, iz, tmax, out) {
 }
 
 // 壁・床・天井。窓の穴を抜けたら null（空）
-function wallHit(ox, oy, oz, dx, dy, dz) {
+function wallHit(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) {
   let t = Infinity, ax = -1, side = 0;
   if (dx > 0) { const s = (RX1 - ox) / dx; if (s < t) { t = s; ax = 0; side = 1; } }
   else if (dx < 0) { const s = (RX0 - ox) / dx; if (s < t) { t = s; ax = 0; side = -1; } }
@@ -581,7 +583,7 @@ function wallHit(ox, oy, oz, dx, dy, dz) {
 
 const wallMat = M(null, { tex: tex.wall }), floorMat = M(null, { tex: tex.floor }), ceilMat = M([0.86, 0.84, 0.8]);
 
-function trace(ox, oy, oz, dx, dy, dz, out) {
+function trace(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, out: Hit) {
   const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
   const w = wallHit(ox, oy, oz, dx, dy, dz);
   let best = w ? w.t : Infinity;
@@ -603,7 +605,7 @@ function trace(ox, oy, oz, dx, dy, dz, out) {
   return out.o || out.wall ? true : false;
 }
 
-function occluded(ox, oy, oz, dx, dy, dz, tmax, skipId) {
+function occluded(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, tmax: number, skipId: string | null) {
   const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
   if (tmax === Infinity) {
     const w = wallHit(ox, oy, oz, dx, dy, dz);
@@ -620,7 +622,7 @@ function occluded(ox, oy, oz, dx, dy, dz, tmax, skipId) {
 }
 
 // ---- 空（窓の外） -----------------------------------------------------
-function sky(dx, dy, dz) {
+function sky(dx: number, dy: number, dz: number) {
   const a = dx / dz, e = dy / Math.sqrt(dx * dx + dz * dz);
   const col = Math.floor((a + 2) * 22);
   const h = -0.1 + hash(col) * 0.08 + (hash(col + 99) < 0.2 ? 0.04 : 0);
@@ -637,7 +639,7 @@ function sky(dx, dy, dz) {
 }
 
 // ---- ライティング -----------------------------------------------------
-const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+const norm = (v: Vec) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
 const SUN = norm([-0.25, 0.5, 1]);
 const SUN_C = [2.3, 1.25, 0.6];
 const LAMP = [-0.72, 1.05, 0.3], LAMP_C = [0.5, 0.36, 0.2];
@@ -651,7 +653,7 @@ const BAR_C = [0.17, 0.16, 0.14];
 const MON = [0.46, 1.05, 0.35], MON_C = [0.12, 0.26, 0.22];
 const aoRnd = mulberry32(42);
 
-function pointLight(px, py, pz, n, L, C, skip, acc, falloff) {
+function pointLight(px: number, py: number, pz: number, n: Vec, L: Vec, C: Vec, skip: string, acc: Vec, falloff: number) {
   let lx = L[0] - px, ly = L[1] - py, lz = L[2] - pz;
   const d2 = lx * lx + ly * ly + lz * lz, d = Math.sqrt(d2);
   lx /= d; ly /= d; lz /= d;
@@ -665,7 +667,7 @@ function pointLight(px, py, pz, n, L, C, skip, acc, falloff) {
   acc[0] += C[0] * k; acc[1] += C[1] * k; acc[2] += C[2] * k;
 }
 
-function shade(ox, oy, oz, dx, dy, dz) {
+function shade(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) {
   const h: Hit = { t: 0, n: [0, 0, 0], o: null, wall: null };
   if (!trace(ox, oy, oz, dx, dy, dz, h)) return { c: sky(dx, dy, dz), id: "window" };
   const px = ox + dx * h.t, py = oy + dy * h.t, pz = oz + dz * h.t, n = h.n;
@@ -715,7 +717,7 @@ function shade(ox, oy, oz, dx, dy, dz) {
 const CAM = [0.02, 1.32, -1.2];
 // 目覚まし時計の文字盤の向き: d はカメラの方、right / up は画面の右・上に当たる向き
 const CLOCK_FACE = (() => {
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const cross = (a: Vec, b: Vec) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const d = norm([CAM[0] - CLOCK.x, CAM[1] - CLOCK.y, CAM[2] - CLOCK.z]), f = [-d[0], -d[1], -d[2]];
   const right = norm(cross([0, 1, 0], f));
   return { d, right, up: cross(f, right) };
@@ -726,13 +728,25 @@ const HFOV = 70 * Math.PI / 180;
 // ---- 点描変換 -----------------------------------------------------------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-function tonemap(c) {
-  const f = (x) => Math.pow((x * 1.1) / (1 + x * 1.1), 1 / 2.0);
+function tonemap(c: Vec) {
+  const f = (x: number) => Math.pow((x * 1.1) / (1 + x * 1.1), 1 / 2.0);
   return [f(c[0]), f(c[1]), f(c[2])];
 }
 
+// 文字への変換スタイル。rim・scatter・jitter は使う版だけが持つ
+type Style = {
+  name: string, note: string, cols: number, ramp: string, black: number, range: number, gamma: number,
+  sat: number, gain: number, gainDark: number, lift: number, rim?: number, scatter?: number, jitter?: number
+};
+// render の返り値（陰影）と、stylize の返り値（文字と色）。ids はセルごとの家具 ID
+type Base = { cols: number, rows: number, raw: Vec[], L: Float32Array, ids: (string | null)[] };
+type Scene = { cols: number, rows: number, ch: string[], col: Vec[], ids: (string | null)[], jx: Float32Array, jy: Float32Array };
+// 絵に出す家具（ID → 中身）。ここでは ID があるかだけを見る
+type Items = Record<string, unknown>;
+type Box = { x0: number, y0: number, x1: number, y1: number };
+
 // 文字への変換スタイル。A が基準（いちばん好評だった版）。
-const STYLES = {
+const STYLES: Record<string, Style> = {
   A: { name: "原版", note: "F の輪郭なし版", cols: 230,
        ramp: " .,:;-=+*#%@", black: 0.06, range: 0.78, gamma: 1.15, sat: 1.35, gain: 1.25, gainDark: 0.6, lift: 0.04 },
   B: { name: "細密", note: "A と同じ変換で文字をさらに細かく", cols: 320,
@@ -748,7 +762,7 @@ const STYLES = {
 };
 
 /** 陰影 (base) を文字と色に変換する。upto 行目まで。 */
-function stylize(base, st, upto?) {
+function stylize(base: Base, st: Style, upto?: number): Scene {
   const { cols, raw, L, ids } = base;
   const rows = upto == null ? base.rows : upto;
   const n = cols * base.rows;
@@ -768,7 +782,7 @@ function stylize(base, st, upto?) {
         if ((x > 0 && ids[i - 1] !== id) || (x < cols - 1 && ids[i + 1] !== id) ||
             (y > 0 && ids[i - cols] !== id) || (y < base.rows - 1 && ids[i + cols] !== id)) gain *= 1 + st.rim;
       }
-      col[i] = tm.map((v, c) => {
+      col[i] = tm.map((v: number, c: number) => {
         let o = (lum + (v - lum) * st.sat) * gain + st.lift;
         if (st.jitter) o += (hash(i * 3 + c) - 0.5) * 2 * st.jitter;
         return clamp(o, 0, 1);
@@ -784,7 +798,7 @@ function stylize(base, st, upto?) {
  * win = [x0, y0, x1, y1] を渡すと、cols×rows の仮想グリッドのうちその範囲だけを描く
  * （小物の寄りのカット用。cols/rows を大きくすると拡大になる）。
  */
-async function render(cols, rows, cellAspect, onRow, win?) {
+async function render(cols: number, rows: number, cellAspect: number, onRow: ((y: number, base: Base) => unknown) | null, win?: number[]) {
   const fw = norm([TARGET[0] - CAM[0], TARGET[1] - CAM[1], TARGET[2] - CAM[2]]);
   const rt = norm([fw[2], 0, -fw[0]]);
   const up = [fw[1] * rt[2] - fw[2] * rt[1], fw[2] * rt[0] - fw[0] * rt[2], fw[0] * rt[1] - fw[1] * rt[0]];
@@ -827,15 +841,15 @@ const DEFAULT_STYLE = "F";
 const CELL_ASPECT = 1.75;              // セルの 高さ/幅
 const NARROW = { width: 700, cols: 150 };   // 画面幅がこれ未満なら、描く文字数を cols までに減らす
 const CROP_W = 96, CROP_H = 42;        // 一覧の寄りの AA の枠（横 CROP_W 字 × 縦 CROP_H 行）
-const colsFor = (st, viewportWidth) => (viewportWidth < NARROW.width ? Math.min(st.cols, NARROW.cols) : st.cols);
-const rowsFor = (cols) => Math.round(cols / CELL_ASPECT / 1.8);
+const colsFor = (st: Style, viewportWidth: number) => (viewportWidth < NARROW.width ? Math.min(st.cols, NARROW.cols) : st.cols);
+const rowsFor = (cols: number) => Math.round(cols / CELL_ASPECT / 1.8);
 
-const q = (v) => Math.min(255, Math.round(v * 255 / 6) * 6);
-const hex = (c) => "#" + c.map((v) => q(v).toString(16).padStart(2, "0")).join("");
-const esc = (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c);
+const q = (v: number) => Math.min(255, Math.round(v * 255 / 6) * 6);
+const hex = (c: Vec) => "#" + c.map((v: number) => q(v).toString(16).padStart(2, "0")).join("");
+const esc = (c: string) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c);
 
 /** 絵の y 行目を HTML にする。同じ色・同じ物の連続をひとつの <span> にまとめ、items にある物には data-id を付ける */
-function rowHTML(sc, y, items?) {
+function rowHTML(sc: Scene, y: number, items?: Items) {
   let html = "", run = "", runColor: string | null = null, runId: string | null = null;
   const flush = () => {
     if (!run) return;
@@ -845,7 +859,7 @@ function rowHTML(sc, y, items?) {
   };
   for (let x = 0; x < sc.cols; x++) {
     const i = y * sc.cols + x, c = sc.ch[i];
-    const id = sc.ids[i] && items[sc.ids[i]] ? sc.ids[i] : null;
+    const id = sc.ids[i] && items?.[sc.ids[i]] ? sc.ids[i] : null;
     if (c === " ") {               // 空白は色を持たないので直前の塊に混ぜる
       if (id !== runId) { flush(); runId = id; runColor = null; }
       run += " "; continue;
@@ -858,11 +872,11 @@ function rowHTML(sc, y, items?) {
   flush();
   return html;
 }
-const roomHTML = (sc, items) => Array.from({ length: sc.rows }, (_, y) => rowHTML(sc, y, items)).join("\n");
+const roomHTML = (sc: Scene, items: Items) => Array.from({ length: sc.rows }, (_, y) => rowHTML(sc, y, items)).join("\n");
 
 /** 小物ごとの範囲（セル） */
-function boxesOf(sc, items) {
-  const boxes: Record<string, { x0: number, y0: number, x1: number, y1: number }> = {};
+function boxesOf(sc: Scene, items: Items) {
+  const boxes: Record<string, Box> = {};
   for (let i = 0; i < sc.ids.length; i++) {
     const id = sc.ids[i]; if (!id || !items[id]) continue;
     const x = i % sc.cols, y = (i / sc.cols) | 0;
@@ -873,7 +887,7 @@ function boxesOf(sc, items) {
 }
 
 /** 寄りの AA: 小物 focus のまわりだけを高い解像度で描き直し、HTML にする。主役以外は沈める */
-async function cropHTML(focus, box, cols, rows, st) {
+async function cropHTML(focus: string, box: Box, cols: number, rows: number, st: Style) {
   const pad = 2, bw = box.x1 - box.x0 + 1 + pad * 2, bh = box.y1 - box.y0 + 1 + pad * 2;
   // 小物が枠いっぱいに収まる倍率（小さい物ほど大きく寄る）
   const k = Math.max(1, Math.min(4, CROP_W / bw, CROP_H / bh));
@@ -891,7 +905,7 @@ async function cropHTML(focus, box, cols, rows, st) {
       const i = y * sc.cols + x, c = sc.ch[i];
       if (c === " ") { run += " "; continue; }
       const kk = sc.ids[i] === focus ? 1 : 0.3;
-      const color = hex(sc.col[i].map((v) => v * kk));
+      const color = hex(sc.col[i].map((v: number) => v * kk));
       if (runColor && color !== runColor) flush();
       runColor = color; run += esc(c);
     }
@@ -901,7 +915,7 @@ async function cropHTML(focus, box, cols, rows, st) {
 }
 
 /** 採用中の版を cols 文字幅で描き切り、絵と寄りの AA の HTML を返す（ビルド用） */
-async function prerender(items, cols) {
+async function prerender(items: Items, cols: number) {
   const st = STYLES[DEFAULT_STYLE], rows = rowsFor(cols);
   const sc = stylize(await render(cols, rows, CELL_ASPECT, null), st);
   const boxes = boxesOf(sc, items), crops: Record<string, string> = {};

@@ -8,17 +8,17 @@ import * as MD from "../md.ts";
 
 const root = path.join(import.meta.dirname, "..");
 const errors: string[] = [];
-const fail = (where, msg) => errors.push(`${where}: ${msg}`);
+const fail = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
 
-const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const isText = (v) => typeof v === "string" && v.trim() !== "" && v === v.trim();
-const isHttps = (v) => {
+const isObj = (v: Json) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isText = (v: Json) => typeof v === "string" && v.trim() !== "" && v === v.trim();
+const isHttps = (v: Json) => {
   if (typeof v !== "string" || v !== v.trim() || !v.startsWith("https://")) return false;
   try { return new URL(v).protocol === "https:"; } catch { return false; }
 };
-const isPosInt = (v) => Number.isInteger(v) && v > 0;
+const isPosInt = (v: Json) => Number.isInteger(v) && v > 0;
 
-function checkKeys(where, obj, allowed) {
+function checkKeys(where: string, obj: Json, allowed: string[]) {
   for (const k of Object.keys(obj)) if (!allowed.includes(k)) fail(where, `知らないキー "${k}"`);
 }
 
@@ -56,7 +56,7 @@ if (!isObj(data)) {
       } else if (!Array.isArray(it.links) || it.links.length === 0) {
         fail(`${w}.links`, "1 件以上の配列にする（使わないならキーごと省く）");
       } else {
-        it.links.forEach((l, i) => {
+        it.links.forEach((l: Json, i: number) => {
           const lw = `${w}.links[${i}]`;
           if (!isObj(l)) { fail(lw, "オブジェクトにする"); return; }
           checkKeys(lw, l, ["label", "url"]);
@@ -121,7 +121,7 @@ function checkFilmarks() {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "filmarks.js" });
   const fm = sb.window.FILMARKS;
   if (!isObj(fm) || !Array.isArray(fm.works)) { fail("filmarks.js", "window.FILMARKS.works が配列になっていない"); return; }
-  fm.works.forEach((x, i) => {
+  fm.works.forEach((x: Json, i: number) => {
     const fw = `FILMARKS.works[${i}]`;
     if (!isObj(x)) { fail(fw, "オブジェクトにする"); return; }
     if (!isHttps(x.url)) fail(`${fw}.url`, "https:// の URL にする");
@@ -145,9 +145,9 @@ function checkGithub() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(gh.start) || new Date(gh.start + "T00:00:00Z").getUTCDay() !== 0) {
     fail("GITHUB.start", "日曜日の日付（YYYY-MM-DD）にする（草の 1 列目の一番上が日曜日）");
   }
-  if (!Array.isArray(gh.levels) || !gh.levels.every((v) => [0, 1, 2, 3, 4].includes(v))) fail("GITHUB.levels", "0〜4 の数の配列にする");
+  if (!Array.isArray(gh.levels) || !gh.levels.every((v: Json) => [0, 1, 2, 3, 4].includes(v))) fail("GITHUB.levels", "0〜4 の数の配列にする");
   if (!Array.isArray(gh.repos)) { fail("GITHUB.repos", "配列にする"); return; }
-  gh.repos.forEach((r, i) => {
+  gh.repos.forEach((r: Json, i: number) => {
     const rw = `GITHUB.repos[${i}]`;
     if (!isObj(r)) { fail(rw, "オブジェクトにする"); return; }
     if (!isText(r.name)) fail(`${rw}.name`, "空でない文字列にする");
@@ -167,21 +167,21 @@ function checkLives() {
   checkKeys("LIVES", li, ["url", "total", "years", "top", "lives"]);
   if (!isHttps(li.url)) fail("LIVES.url", "https:// の URL にする");
   if (!isPosInt(li.total)) fail("LIVES.total", "正の整数にする");
-  const isCount = (n) => Number.isInteger(n) && n >= 0;
+  const isCount = (n: Json) => Number.isInteger(n) && n >= 0;
   if (!Array.isArray(li.years) || !li.years.length) fail("LIVES.years", "1 件以上の配列にする");
   else {
-    li.years.forEach((y, i) => {
+    li.years.forEach((y: Json, i: number) => {
       if (!Array.isArray(y) || y.length !== 2 || !Number.isInteger(y[0]) || !isCount(y[1])) fail(`LIVES.years[${i}]`, "[年, 本数] の整数 2 つにする");
       else if (i && y[0] !== li.years[i - 1][0] + 1) fail(`LIVES.years[${i}]`, "古い年から 1 年ずつ並べる");
     });
-    if (li.years.reduce((s, y) => s + (Array.isArray(y) ? y[1] : 0), 0) !== li.total) fail("LIVES.years", "本数の合計が total と合わない");
+    if (li.years.reduce((s: number, y: Json) => s + (Array.isArray(y) ? y[1] : 0), 0) !== li.total) fail("LIVES.years", "本数の合計が total と合わない");
   }
   if (!Array.isArray(li.top)) fail("LIVES.top", "配列にする");
-  else li.top.forEach((t, i) => {
+  else li.top.forEach((t: Json, i: number) => {
     if (!isObj(t) || !isText(t.name) || !isPosInt(t.count)) fail(`LIVES.top[${i}]`, "{ name: 空でない文字列, count: 正の整数 } にする");
   });
   if (!Array.isArray(li.lives)) { fail("LIVES.lives", "配列にする"); return; }
-  li.lives.forEach((l, i) => {
+  li.lives.forEach((l: Json, i: number) => {
     const lw = `LIVES.lives[${i}]`;
     if (!isObj(l)) { fail(lw, "オブジェクトにする"); return; }
     checkKeys(lw, l, ["title", "url", "date", "artists", "venue", "image", "position"]);
@@ -206,7 +206,7 @@ function checkPosts() {
   const po = sb.window.POSTS;
   if (!isObj(po) || !Array.isArray(po.posts)) { fail("posts.js", "window.POSTS.posts が配列になっていない"); return; }
   if (!isHttps(po.url)) fail("POSTS.url", "https:// の URL にする");
-  po.posts.forEach((p, i) => {
+  po.posts.forEach((p: Json, i: number) => {
     const pw = `POSTS.posts[${i}]`;
     if (!isObj(p)) { fail(pw, "オブジェクトにする"); return; }
     if (!isText(p.title)) fail(`${pw}.title`, "空でない文字列にする");
@@ -225,7 +225,7 @@ function checkDiary() {
   const di = sb.window.DIARY;
   if (!isObj(di) || !Array.isArray(di.pages)) { fail("diary.js", "window.DIARY.pages が配列になっていない"); return; }
   if (!isHttps(di.url)) fail("DIARY.url", "https:// の URL にする");
-  di.pages.forEach((p, i) => {
+  di.pages.forEach((p: Json, i: number) => {
     const pw = `DIARY.pages[${i}]`;
     if (!isObj(p)) { fail(pw, "オブジェクトにする"); return; }
     checkKeys(pw, p, ["title", "url", "date", "image", "ratio"]);
@@ -252,7 +252,7 @@ function checkCheckins() {
   if (!(Number.isInteger(ci.count) && ci.count >= 0)) fail("CHECKINS.count", "0 以上の整数にする");
   if (!Array.isArray(ci.checkins)) { fail("CHECKINS.checkins", "配列にする"); return; }
   if (Number.isInteger(ci.count) && ci.checkins.length > ci.count) fail("CHECKINS.checkins", "count（その期間のチェックインの数）より多くしない");
-  ci.checkins.forEach((c, i) => {
+  ci.checkins.forEach((c: Json, i: number) => {
     const cw = `CHECKINS.checkins[${i}]`;
     if (!isObj(c)) { fail(cw, "オブジェクトにする"); return; }
     checkKeys(cw, c, ["date", "venue", "category", "place", "photos"]);
@@ -261,7 +261,7 @@ function checkCheckins() {
     if (!isText(c.venue)) fail(`${cw}.venue`, "空でない文字列にする");
     for (const k of ["category", "place"]) if (typeof c[k] !== "string") fail(`${cw}.${k}`, "文字列にする");
     if (!Array.isArray(c.photos) || c.photos.length === 0) { fail(`${cw}.photos`, "1 枚以上の配列にする（写真付きのチェックインだけ出す）"); return; }
-    c.photos.forEach((p, j) => {
+    c.photos.forEach((p: Json, j: number) => {
       const pw = `${cw}.photos[${j}]`;
       if (!isObj(p)) { fail(pw, "オブジェクトにする"); return; }
       checkKeys(pw, p, ["url", "ratio"]);
@@ -285,8 +285,8 @@ function checkSleep() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(sl.start) || Number.isNaN(Date.parse(sl.start))) fail("SLEEP.start", "YYYY-MM-DD にする");
   if (!Array.isArray(sl.nights)) { fail("SLEEP.nights", "配列にする"); return; }
   if (isPosInt(sl.weeks) && sl.nights.length !== sl.weeks * 7) fail("SLEEP.nights", `weeks × 7（${sl.weeks * 7}）晩分にする`);
-  const q5 = (v) => Number.isInteger(v) && v % 5 === 0;
-  sl.nights.forEach((n, i) => {
+  const q5 = (v: Json) => Number.isInteger(v) && v % 5 === 0;
+  sl.nights.forEach((n: Json, i: number) => {
     if (n === null) return;
     const nw = `SLEEP.nights[${i}]`;
     if (!Array.isArray(n) || n.length !== 3 || !n.every(q5)) { fail(nw, "null か、5 分単位の整数 3 つ [入眠, 起床, 睡眠時間] にする"); return; }
@@ -295,12 +295,12 @@ function checkSleep() {
     if (!(wake > bed && wake - bed <= 24 * 60)) fail(nw, "起床は入眠より後、24 時間以内にする");
     if (!(asleep > 0 && asleep <= wake - bed)) fail(nw, "睡眠時間は 0 より大きく、入眠〜起床の長さ以下にする");
   });
-  if (!sl.nights.some((n) => n !== null)) fail("SLEEP.nights", "記録が 1 晩もない");
+  if (!sl.nights.some((n: Json) => n !== null)) fail("SLEEP.nights", "記録が 1 晩もない");
 }
 
 // likes.js の note・credit は md.ts の書き方で書く。index.html はリンクを http(s) のものだけ、画像を likes/ のものだけ出すので、
 // それ以外はここで止める。画像は写真のシールの下に並べるので、本文（stickers の note）でだけ使える
-function checkMd(where, src, used, imagesOk) {
+function checkMd(where: string, src: string, used: Set<string>, imagesOk: boolean) {
   const { links, images } = MD.refs(MD.parse(src));
   for (const href of links) {
     let ok = false;
@@ -326,9 +326,9 @@ function checkLikes() {
   if (!isObj(lk)) { fail("likes.js", "window.LIKES がオブジェクトになっていない"); return; }
   checkKeys("LIKES", lk, ["stickers", "dislikes"]);
   const SHAPES = ["cut", "photo", "round", "label"];
-  const used = new Set(), names = new Set();
+  const used = new Set<string>(), names = new Set<string>();
   if (!Array.isArray(lk.stickers) || !lk.stickers.length) fail("LIKES.stickers", "1 件以上の配列にする");
-  else lk.stickers.forEach((st, i) => {
+  else lk.stickers.forEach((st: Json, i: number) => {
     const w = `LIKES.stickers[${i}]`;
     if (!isObj(st)) { fail(w, "オブジェクトにする"); return; }
     checkKeys(w, st, ["name", "shape", "image", "tag", "note", "credit", "kira"]);
@@ -345,7 +345,7 @@ function checkLikes() {
     for (const k of ["note", "credit"]) if (isText(st[k])) checkMd(`${w}.${k}`, st[k], used, k === "note");
   });
   if (!Array.isArray(lk.dislikes)) fail("LIKES.dislikes", "配列にする（無ければ空）");
-  else lk.dislikes.forEach((d, i) => {
+  else lk.dislikes.forEach((d: Json, i: number) => {
     const w = `LIKES.dislikes[${i}]`;
     if (!isObj(d)) { fail(w, "オブジェクトにする"); return; }
     checkKeys(w, d, ["text", "note"]);
@@ -365,7 +365,7 @@ function checkLikes() {
   vm.runInNewContext(fs.readFileSync(lfile, "utf8"), lsb, { filename: "likes-layout.js" });
   const lay: Record<string, any> = lsb.window.LIKES_LAYOUT;
   if (!isObj(lay)) { fail("likes-layout.js", "window.LIKES_LAYOUT がオブジェクトになっていない"); return; }
-  const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  const num = (v: Json, lo: number, hi: number) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
   for (const [name, v] of Object.entries(lay)) {
     const w = `LIKES_LAYOUT["${name}"]`;
     if (!names.has(name)) fail(w, "likes.js にこの名前のシールがない（名前を変えたら置き場所も直す）");

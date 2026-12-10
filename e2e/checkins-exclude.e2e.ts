@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../scripts/checkins/exclude.ts");
-const loc = (state, city, lines) => ({ cc: "JP", state, city, formattedAddress: lines });
+const loc = (state: string, city: string, lines: string[]) => ({ cc: "JP", state, city, formattedAddress: lines });
 const sample = loc("架空県", "架空", ["サンプル区1-2-3", "サンプル区, 架空県", "000-0000", "日本"]);
 const other = loc("仮想都", "仮想", ["ダミー市4-5", "ダミー市, 仮想都", "日本"]);
 

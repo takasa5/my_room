@@ -36,26 +36,26 @@ const res = await fetch("https://api.github.com/graphql", {
 });
 if (!res.ok) throw new Error(`GitHub: HTTP ${res.status}`);
 const body = await res.json();
-if (body.errors) throw new Error("GitHub: " + body.errors.map((e) => e.message).join(" / "));
+if (body.errors) throw new Error("GitHub: " + body.errors.map((e: Json) => e.message).join(" / "));
 const u = body.data.user;
 if (!u) throw new Error(`ユーザー ${user} が見つからない`);
 
 const cal = u.contributionsCollection.contributionCalendar;
 // 濃さ（level）は GitHub が 1 年分を見て決めたものをそのまま使う
-const days = cal.weeks.slice(-weeks).flatMap((w) => w.contributionDays);
+const days = cal.weeks.slice(-weeks).flatMap((w: Json) => w.contributionDays);
 const repos = u.repositories.nodes
-  .filter((r) => !r.isArchived && r.name.toLowerCase() !== user.toLowerCase())
+  .filter((r: Json) => !r.isArchived && r.name.toLowerCase() !== user.toLowerCase())
   .slice(0, count)
-  .map((r) => ({ name: r.name, url: r.url, image: r.openGraphImageUrl, pushedAt: r.pushedAt }));
+  .map((r: Json) => ({ name: r.name, url: r.url, image: r.openGraphImageUrl, pushedAt: r.pushedAt }));
 if (!days.length) throw new Error("草が 1 日分も取れなかった");
 
 const out = {
   user,
   url: `https://github.com/${user}`,
   weeks,                                                // 草の週数（列の数）
-  total: days.reduce((n, d) => n + d.contributionCount, 0),   // その間の contributions
+  total: days.reduce((n: number, d: Json) => n + d.contributionCount, 0),   // その間の contributions
   start: days[0].date,                                   // levels[0] の日付（日曜日）
-  levels: days.map((d) => LEVELS[d.contributionLevel] ?? 0),
+  levels: days.map((d: Json) => LEVELS[d.contributionLevel as keyof typeof LEVELS] ?? 0),
   repos,
 };
 writeFileSync(new URL("../../github.js", import.meta.url),

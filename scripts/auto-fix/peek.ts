@@ -15,7 +15,7 @@ if (!first || (flag && flag !== "--post")) {
   process.exit(2);
 }
 
-function allowed(raw) {
+function allowed(raw: string) {
   const url = new URL(raw);
   if (url.protocol !== "https:" || !HOSTS.has(url.hostname) || url.port || url.username || url.password) {
     throw new Error(`繋げない URL: ${raw}（使えるのは https://${[...HOSTS].join(", https://")} だけ）`);

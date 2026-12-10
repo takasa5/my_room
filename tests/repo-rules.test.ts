@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { FILES, sourceOf } from "../scripts/build-site.ts";
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 const updateData = read(".github/workflows/update-data.yml");
 const autoFix = read(".github/workflows/auto-fix-update-data.yml");
@@ -50,7 +50,7 @@ test("自動修正が差分を取るのも当てるのも scripts/fetch/ だけ�
 });
 
 test("auto-fix の peek.ts が繋ぐ先と、サンドボックスが通す先が同じ", () => {
-  const list = (s) => [...s.matchAll(/"([^"]+)"/g)].map(([, h]) => h).sort();
+  const list = (s: string) => [...s.matchAll(/"([^"]+)"/g)].map(([, h]) => h).sort();
   const hosts = read("scripts/auto-fix/peek.ts").match(/const HOSTS = new Set\(\[(.*?)\]\)/)?.[1];
   const domains = autoFix.match(/"allowedDomains": \[(.*?)\]/)?.[1];
   assert.ok(hosts && domains, "HOSTS か allowedDomains が読めない");

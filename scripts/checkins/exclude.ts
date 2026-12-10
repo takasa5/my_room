@@ -25,4 +25,4 @@ export function isExcluded(loc: Location = {}, excludes: string[][] = []) {
   return excludes.some((words) => words.every((w) => text.includes(w)));
 }
 
-const norm = (s) => s.normalize("NFKC").toLowerCase().trim();
+const norm = (s: string) => s.normalize("NFKC").toLowerCase().trim();

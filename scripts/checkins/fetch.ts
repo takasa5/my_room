@@ -33,7 +33,7 @@ const items = body.response?.checkins?.items;
 if (!Array.isArray(items)) throw new Error("Foursquare: チェックインの一覧が返ってこなかった");
 
 // その場所の時刻での日付（YYYY-MM-DD）。timeZoneOffset は分
-const dateOf = (c) => new Date((c.createdAt + (c.timeZoneOffset || 0) * 60) * 1000).toISOString().slice(0, 10);
+const dateOf = (c: Json) => new Date((c.createdAt + (c.timeZoneOffset || 0) * 60) * 1000).toISOString().slice(0, 10);
 
 // 市区町村。city が「東京」のように都道府県と同じ粒度で入っていることがあるので、
 // そのときは formattedAddress の「港区, 東京都」の行から取る。海外は「都市, 国」
@@ -55,9 +55,9 @@ const checkins = recent
     return {
       date: dateOf(c),
       venue: v.name,
-      category: (v.categories?.find((x) => x.primary) || v.categories?.[0])?.name || "",
+      category: (v.categories?.find((x: Json) => x.primary) || v.categories?.[0])?.name || "",
       place: placeOf(v.location),
-      photos: c.photos.items.map((p) => ({
+      photos: c.photos.items.map((p: Json) => ({
         url: p.prefix + PHOTO_SIZE + p.suffix,
         ratio: p.width && p.height ? Math.round((p.height / p.width) * 1000) / 1000 : 0.75,   // 高さ ÷ 幅
       })),

@@ -29,18 +29,18 @@ if (!res.ok) throw new Error(`Notion: HTTP ${res.status}`);
 const body = await res.json();
 
 // recordMap の値は { value: {...} } か { value: { value: {...} } } のどちらかで来る
-const unwrap = (r) => (r && r.value && r.value.value) || (r && r.value);
-const text = (prop) => (prop || []).map((seg) => seg[0]).join("");
+const unwrap = (r: Json) => (r && r.value && r.value.value) || (r && r.value);
+const text = (prop: Json) => (prop || []).map((seg: Json) => seg[0]).join("");
 const ids = body.result?.reducerResults?.collection_group_results?.blockIds;
 if (!Array.isArray(ids)) throw new Error("Notion: 一覧が返ってこなかった");
 const schema = unwrap(body.recordMap?.collection?.[COLLECTION])?.schema;
 if (!schema) throw new Error("Notion: データベースの列の定義が返ってこなかった");
-const keyOf = (name) => Object.keys(schema).find((k) => schema[k].name === name);
+const keyOf = (name: string) => Object.keys(schema).find((k) => schema[k].name === name);
 const DATE = keyOf("Date"), ARTISTS = keyOf("Artists"), VENUE = keyOf("Venue");
 if (!DATE) throw new Error("Notion: Date の列が見つからない");
 
 // Date（行った日）。無いもの（予定だけ書いたものなど）は数えない
-const dateOf = (b) => (b.properties?.[DATE] || []).flatMap((seg) => seg[1] || []).find((f) => f[0] === "d")?.[1]?.start_date;
+const dateOf = (b: Json) => (b.properties?.[DATE] || []).flatMap((seg: Json) => seg[1] || []).find((f: Json) => f[0] === "d")?.[1]?.start_date;
 const lives = ids
   .map((id) => unwrap(body.recordMap.block?.[id]))
   .filter((b) => b && b.alive !== false && b.type === "page" && dateOf(b))
@@ -48,7 +48,7 @@ const lives = ids
   .sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
 if (!lives.length) throw new Error("Notion: ライブが 1 件も取れなかった");
 
-const artistsOf = (b) => ARTISTS ? text(b.properties?.[ARTISTS]).split(",").map((t) => t.trim()).filter(Boolean) : [];
+const artistsOf = (b: Json) => ARTISTS ? text(b.properties?.[ARTISTS]).split(",").map((t: string) => t.trim()).filter(Boolean) : [];
 
 // 年ごとの本数（いちばん古い年から今年まで、行かなかった年は 0）
 const thisYear = Number(lives[0].date.slice(0, 4));

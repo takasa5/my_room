@@ -29,7 +29,7 @@ if (!links.size) {
 }
 
 // recordMap の値は { value: {...} } か { value: { value: {...} } } のどちらかで来る
-const unwrap = (r) => (r && r.value && r.value.value) || (r && r.value);
+const unwrap = (r: Json) => (r && r.value && r.value.value) || (r && r.value);
 
 const broken: { url: string, host: string, files: Set<string> }[] = [];
 const byHost = Map.groupBy([...links], ([, l]) => l.host);

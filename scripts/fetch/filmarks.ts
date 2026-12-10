@@ -6,7 +6,7 @@ import { writeFileSync } from "node:fs";
 
 const user = process.argv[2] || "tks5";
 const count = Number(process.argv[3]) || 8;
-const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 const res = await fetch(`https://filmarks.com/users/${encodeURIComponent(user)}`, { headers: { "User-Agent": "Mozilla/5.0" } });
 if (!res.ok) throw new Error(`Filmarks: HTTP ${res.status}`);

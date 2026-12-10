@@ -8,7 +8,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { chromium } from "playwright-core";
+import { chromium, type Browser, type Page, type Route, type ConsoleMessage } from "playwright-core";
 import { buildSite } from "../scripts/build-site.ts";
 import * as MD from "../md.ts";
 
@@ -35,9 +35,9 @@ const FAKE_CHECKINS = {
       photos: [{ url: "https://fastly.4sqi.net/img/general/width640/b.jpg", ratio: 1.333 }] }
   ]
 };
-const setCheckins = (page) => page.evaluate((ci) => { window.CHECKINS = ci; }, FAKE_CHECKINS);
+const setCheckins = (page: Page) => page.evaluate((ci: Json) => { window.CHECKINS = ci; }, FAKE_CHECKINS);
 
-let server, base, browser;
+let server: http.Server, base: string, browser: Browser;
 
 before(async () => {
   // デプロイと同じ公開物（scripts/build-site.ts）を作って配信する。公開対象に足し忘れたファイルは 404 になって失敗する
@@ -48,10 +48,10 @@ before(async () => {
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end(); return;
     }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+    res.writeHead(200, { "content-type": TYPES[path.extname(file) as keyof typeof TYPES] || "application/octet-stream" });
     fs.createReadStream(file).pipe(res);
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
   base = `http://127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}/`;
   browser = await chromium.launch();
 });
@@ -62,8 +62,8 @@ after(async () => {
 });
 
 // 外部への通信を差し替える。offline: true なら全部失敗させる（外部が落ちていても壊れないか）
-async function routeExternal(page, { offline = false } = {}) {
-  await page.route((url) => url.hostname !== "127.0.0.1", (route) => {
+async function routeExternal(page: Page, { offline = false } = {}) {
+  await page.route((url: URL) => url.hostname !== "127.0.0.1", (route: Route) => {
     const req = route.request(), url = new URL(req.url());
     if (offline) return route.abort();
     if (url.hostname === "api.booklog.jp") {
@@ -80,7 +80,8 @@ async function routeExternal(page, { offline = false } = {}) {
 }
 
 // ページを開いて部屋を描き終わるまで待つ。失敗したらスクリーンショットを残す
-async function withPage(name, opts, fn) {
+type PageOpts = { offline?: boolean, viewport?: { width: number, height: number } };
+async function withPage(name: string, opts: PageOpts, fn: (page: Page) => Promise<void>) {
   const page = await browser.newPage(opts.viewport ? { viewport: opts.viewport } : {});
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -103,11 +104,11 @@ async function withPage(name, opts, fn) {
   }
 }
 
-const roomData = (page) => page.evaluate(() => window.ROOM_DATA);
+const roomData = (page: Page) => page.evaluate(() => window.ROOM_DATA);
 
-async function openPanel(page, id) {
+async function openPanel(page: Page, id: string) {
   // 小物の文字は隣の文字と少し重なることがある（狭い幅や環境のフォントによる）ので、真ん中がほかの文字に隠れていないものを押す
-  const i = await page.evaluate((id) => [...document.querySelectorAll(`#room span[data-id="${id}"]`)].findIndex((el) => {
+  const i = await page.evaluate((id: string) => [...document.querySelectorAll(`#room span[data-id="${id}"]`)].findIndex((el) => {
     const r = el.getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
   }), id);
@@ -125,7 +126,7 @@ test("部屋が描け、すべての小物とカードがある", () => withPage
 
   // パネルにリンクのほかの中身が出る小物（と links のない小物）はパネルを開くボタン、ほかは最初のリンク
   const PANEL_KEYS = ["image", "booklog", "filmarks", "github", "posts", "sleep", "diary", "lives", "likes"];
-  const cards = await page.$$eval("#things .card", (els) => els.map((el) => (el.tagName === "A" ? el.href : null)));
+  const cards = await page.$$eval("#things .card", (els) => els.map((el) => (el.tagName === "A" ? (el as HTMLAnchorElement).href : null)));
   assert.deepEqual(cards, ids.map((id) => {
     const it = data.items[id];
     return PANEL_KEYS.some((k) => it[k]) ? null : it.links?.[0].url ?? null;
@@ -138,8 +139,8 @@ test("部屋が描け、すべての小物とカードがある", () => withPage
   assert.equal(await page.locator("main").getByRole("heading", { level: 1 }).count(), 1, "main の中に h1 がない");
 
   // OGP の画像はページが読まないので、公開物（FILES）に入っているかをここで見る
-  const og = await page.$eval('meta[property="og:image"]', (m) => m.content);
-  const url = await page.$eval('meta[property="og:url"]', (m) => m.content);
+  const og = await page.$eval('meta[property="og:image"]', (m) => (m as HTMLMetaElement).content);
+  const url = await page.$eval('meta[property="og:url"]', (m) => (m as HTMLMetaElement).content);
   assert.ok(og.startsWith(url), "og:image が og:url の下にない");
   const res = await page.request.get(base + og.slice(url.length));
   assert.equal(res.status(), 200, `OGP の画像 ${og} が公開物にない`);
@@ -150,8 +151,8 @@ test("本を押すとパネルが開き、ブクログの表紙が出て、閉�
   const panel = await openPanel(page, "books");
   assert.equal(await panel.locator("#panel-title").textContent(), data.items.books.title);
   assert.deepEqual(
-    await panel.locator("#panel-links a").evaluateAll((as) => as.map((a) => a.href)),
-    data.items.books.links.map((l) => l.url)
+    await panel.locator("#panel-links a").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)),
+    data.items.books.links.map((l: Json) => l.url)
   );
   await page.waitForFunction((n) => document.querySelectorAll("#panel-extra .covers a.image-link").length === n, FAKE_BOOKS.length);
 
@@ -169,8 +170,8 @@ test("紙の束を押すと Notion の新しい投稿が出る", () => withPage(
   const posts = await page.evaluate(() => window.POSTS.posts);
   const panel = await openPanel(page, "papers");
   assert.deepEqual(
-    await panel.locator("ul.posts a").evaluateAll((as) => as.map((a) => a.href)),
-    posts.map((p) => p.url)
+    await panel.locator("ul.posts a").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)),
+    posts.map((p: Json) => p.url)
   );
 }));
 
@@ -180,9 +181,9 @@ test("日記帳を押すと一番新しい見開きが出て、前後にめく�
   await page.evaluate(() => { window.DIARY.pages[0].ratio = 0.9; window.DIARY.pages[1].ratio = 1.1; });
   const panel = await openPanel(page, "diary");
   // n 番目の見開きは古い順の 2n・2n+1 枚目（奇数枚なら最後の見開きの右は空き）
-  const shows = async (n) => assert.deepEqual(
-    await panel.locator(".spread a.leaf").evaluateAll((as) => as.map((a) => a.href)),
-    pages.slice(n * 2, n * 2 + 2).map((p) => p.url)
+  const shows = async (n: number) => assert.deepEqual(
+    await panel.locator(".spread a.leaf").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)),
+    pages.slice(n * 2, n * 2 + 2).map((p: Json) => p.url)
   );
   await shows(last);
   assert.ok(await panel.locator('button[aria-label="次の見開き"]').isDisabled());
@@ -213,17 +214,17 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   const book = panel.locator(".book");
   // 自前で配信する画像が読めている（公開物に likes/ が入っている）
   await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => (im as HTMLImageElement).complete));
-  assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
+  assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => (im as HTMLImageElement).naturalWidth > 1)), "シールの画像が読めていない");
 
   // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
   const seen: string[] = [];
   for (;;) {
-    seen.push(...await book.locator(".st").evaluateAll((els) => els.map((e) => e.dataset.name)));
+    seen.push(...await book.locator(".st").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.name ?? "")));
     const next = book.locator('button[aria-label="次のページ"]');
     if (await next.isDisabled()) break;
     await next.click();
   }
-  assert.deepEqual(seen.sort(), lk.stickers.map((s) => s.name).sort(), "出ていないか、2 回出ているシールがある");
+  assert.deepEqual(seen.sort(), lk.stickers.map((s: Json) => s.name).sort(), "出ていないか、2 回出ているシールがある");
   assert.equal(await book.locator(".peeled > li").count(), 0, "ページ送りで Dislikes が出た");
   await page.keyboard.press("ArrowRight");
   assert.equal(await book.locator(".peeled > li").count(), 0, "→ で Dislikes が出た");
@@ -252,41 +253,41 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.notEqual(await book.locator(".note h3").textContent(), name);
   await page.keyboard.press("Escape");
   assert.ok(await book.locator(".note").isHidden());
-  assert.ok(await page.locator("#panel").evaluate((d) => d.open), "Esc でパネルまで閉じた");
+  assert.ok(await page.locator("#panel").evaluate((d) => (d as HTMLDialogElement).open), "Esc でパネルまで閉じた");
 
   // 本文（note）の書き方: リストとリンクを書いたシールまで → で送り、リストとリンクが出ている
-  const goTo = async (target) => {
+  const goTo = async (target: string) => {
     for (let n = 0; n < lk.stickers.length && await book.locator(".note h3").textContent() !== target; n++) await page.keyboard.press("ArrowRight");
     assert.equal(await book.locator(".note h3").textContent(), target, "→ で送っても出てこない");
   };
-  const rich = lk.stickers.find((s) => s.note && /^ *- /m.test(s.note) && /\]\(https?:\/\//.test(s.note));
+  const rich = lk.stickers.find((s: Json) => s.note && /^ *- /m.test(s.note) && /\]\(https?:\/\//.test(s.note));
   assert.ok(rich, "リストとリンクを本文に書いたシールがない（テストの前提）");
   await st.click();
   await goTo(rich.name);
   const links = MD.refs(MD.parse(rich.note)).links;   // ページと同じ md.ts を Node で読む
   assert.deepEqual(await book.locator(".note .body a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))), links);
-  assert.ok(await book.locator(".note .body a").evaluateAll((as) => as.every((a) => a.target === "_blank" && a.rel === "noopener")), "本文のリンクが新しいタブで開かない");
+  assert.ok(await book.locator(".note .body a").evaluateAll((as) => as.every((a) => (a as HTMLAnchorElement).target === "_blank" && (a as HTMLAnchorElement).rel === "noopener")), "本文のリンクが新しいタブで開かない");
   assert.ok(await book.locator(".note .body li").count() > 0, "本文のリストが出ていない");
   // 一番長い本文でも、メモはシール帳からはみ出さない（本文の中で縦に送る）
   const fits = () => page.evaluate(() => {
     const b = document.querySelector("#panel .book")!.getBoundingClientRect(), n = document.querySelector("#panel .book .note")!.getBoundingClientRect();
     return n.top >= b.top - 1 && n.bottom <= b.bottom + 1;
   });
-  const longest = lk.stickers.filter((s) => s.note).sort((a, b) => b.note.length - a.note.length)[0];
+  const longest = lk.stickers.filter((s: Json) => s.note).sort((a: Json, b: Json) => b.note.length - a.note.length)[0];
   await goTo(longest.name);
   assert.ok(await fits(), "詳細のメモがシール帳の上下にはみ出している");
   // 本文の画像は公開物から読め、読めて高さが変わったあともはみ出さない
-  const pictured = lk.stickers.find((s) => s.note && /^!\[/m.test(s.note));
+  const pictured = lk.stickers.find((s: Json) => s.note && /^!\[/m.test(s.note));
   assert.ok(pictured, "本文に画像を置いたシールがない（テストの前提）");
   await goTo(pictured.name);
   await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => (im as HTMLImageElement).complete));
-  assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "本文の画像が読めていない");
+  assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => (im as HTMLImageElement).naturalWidth > 1)), "本文の画像が読めていない");
   assert.ok(await fits(), "本文の画像が読めたあと、詳細のメモがシール帳の上下にはみ出している");
   await page.keyboard.press("Escape");
 
   // Dislikes の補足（note）は名前の下に出る
   await book.locator(".to-dis").click();
-  assert.equal(await book.locator(".peeled > li .why").count(), lk.dislikes.filter((d) => d.note).length);
+  assert.equal(await book.locator(".peeled > li .why").count(), lk.dislikes.filter((d: Json) => d.note).length);
   await book.locator(".to-dis").click();
 }));
 
@@ -298,8 +299,8 @@ test("パソコンを押すと GitHub の草とリポジトリのカードが出
   // 画像が読めたあとも（失敗して消えずに）全部残っていること
   await page.waitForFunction(() => [...document.querySelectorAll("#panel .repos img")].every((im) => (im as HTMLImageElement).complete));
   assert.deepEqual(
-    await panel.locator(".repos a.image-link").evaluateAll((as) => as.map((a) => a.href)),
-    gh.repos.map((r) => r.url)
+    await panel.locator(".repos a.image-link").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)),
+    gh.repos.map((r: Json) => r.url)
   );
 }));
 
@@ -310,22 +311,23 @@ test("目覚まし時計を押すと睡眠のリボンが出て、触った晩�
     n[i - 1] = n[i - 1] || [1500, 1920, 390]; n[i] = null; n[i + 1] = n[i + 1] || [1500, 1920, 390];
     return window.SLEEP;
   });
-  const runs = sl.nights.reduce((r, v, i) => r + (v && !sl.nights[i - 1] ? 1 : 0), 0);
+  const runs = sl.nights.reduce((r: number, v: Json, i: number) => r + (v && !sl.nights[i - 1] ? 1 : 0), 0);
   const panel = await openPanel(page, "clock");
   await panel.locator(".sleep svg .ribbon").first().waitFor();
   assert.equal(await panel.locator(".sleep svg .ribbon").count(), runs, "記録のない晩でリボンが切れていない");
   assert.equal(await panel.locator(".sleep svg .gap").count(), (runs - 1) * 2, "切れ目が点線でつながっていない");
-  assert.match(await panel.locator(".stats").textContent(), /Bedtime\s*\d+:\d\d.*Wake-up\s*\d+:\d\d.*Time asleep\s*\d+h \d\dm/s);
+  assert.match(await panel.locator(".stats").textContent() ?? "", /Bedtime\s*\d+:\d\d.*Wake-up\s*\d+:\d\d.*Time asleep\s*\d+h \d\dm/s);
 
   // 最初はいちばん新しい記録の晩。記録のない晩に触ると「no record」
   const last = sl.nights.length - 1 - [...sl.nights].reverse().findIndex(Boolean);
-  const day = (i) => { const d = new Date(Date.parse(sl.start) + i * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} `; };
-  assert.ok((await panel.locator(".readout .now").textContent()).startsWith(day(last)));
+  const day = (i: number) => { const d = new Date(Date.parse(sl.start) + i * 864e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} `; };
+  assert.ok((await panel.locator(".readout .now").textContent() ?? "").startsWith(day(last)));
   const box = await panel.locator(".sleep svg").boundingBox();
-  const vb = await panel.locator(".sleep svg").evaluate((el) => el.viewBox.baseVal.width);
+  assert.ok(box, "睡眠のグラフが見えていない");
+  const vb = await panel.locator(".sleep svg").evaluate((el) => (el as unknown as SVGSVGElement).viewBox.baseVal.width);
   const L = 34, R = 6, gap = sl.nights.length - 10;
   await page.mouse.move(box.x + (L + (gap + 0.5) * (vb - L - R) / sl.nights.length) * box.width / vb, box.y + box.height / 2);
-  assert.match(await panel.locator(".readout .now").textContent(), new RegExp(`^${day(gap)}.*no record`));
+  assert.match(await panel.locator(".readout .now").textContent() ?? "", new RegExp(`^${day(gap)}.*no record`));
 
   // 一覧のカードを押してもパネルが開く
   await page.click("#panel-close");
@@ -338,7 +340,7 @@ test("目覚まし時計を押すと睡眠のリボンが出て、触った晩�
 test("ヘッドホンを押すと Spotify の画像と、行ったライブの半券が出て、開いたパネルが URL に載り、計測される", () => withPage("audio", {}, async (page) => {
   const data = await roomData(page);
   await page.waitForFunction(() => window.goatcounter);
-  const counted = () => page.evaluate(() => window.__counted || []);
+  const counted = () => page.evaluate((): Json[] => window.__counted || []);
   const panel = await openPanel(page, "audio");
   assert.deepEqual(await counted(), [{ path: "/?item=audio", title: data.items.audio.title }], "開いたパネルが数えられていない");
   const link = panel.locator("a.image-link");
@@ -346,8 +348,8 @@ test("ヘッドホンを押すと Spotify の画像と、行ったライブの�
   await link.locator("img").waitFor();
 
   const lives = await page.evaluate(() => window.LIVES);
-  assert.deepEqual(await panel.locator(".lives a.stub").evaluateAll((as) => as.map((a) => a.href)), lives.lives.map((l) => l.url));
-  assert.equal(await panel.locator(".lives a.stub .shot img").count(), lives.lives.filter((l) => l.image).length);
+  assert.deepEqual(await panel.locator(".lives a.stub").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href)), lives.lives.map((l: Json) => l.url));
+  assert.equal(await panel.locator(".lives a.stub .shot img").count(), lives.lives.filter((l: Json) => l.image).length);
   assert.equal(await panel.locator(".lives .years i").count(), lives.years.length);
   assert.equal(await panel.locator(".lives a.lives-more").getAttribute("href"), lives.url);
 

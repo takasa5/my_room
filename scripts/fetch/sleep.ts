@@ -20,7 +20,7 @@ const MIN_NIGHT = 3 * 60;                 // これより短い眠りしかな�
 const MERGE_GAP = 90 * 60e3;              // 夜中に目が覚めて記録が分かれたとき、この間隔までは 1 つの眠りとしてつなぐ
 
 // 夜の日付（日本時間の YYYY-MM-DD）。入眠の 12 時間前の日付にする（23 時に寝ても 1 時に寝てもその前の日の夜）
-const nightOf = (startMs) => new Date(startMs + JST - 12 * 3600e3).toISOString().slice(0, 10);
+const nightOf = (startMs: number) => new Date(startMs + JST - 12 * 3600e3).toISOString().slice(0, 10);
 const todayJst = new Date(Date.now() + JST).toISOString().slice(0, 10);
 const lastNight = new Date(Date.parse(todayJst) - 2 * DAY).toISOString().slice(0, 10);   // おとといの夜
 const start = new Date(Date.parse(lastNight) - (weeks * 7 - 1) * DAY).toISOString().slice(0, 10);
@@ -35,7 +35,7 @@ if (!tok.ok) throw new Error(`Google のトークン: HTTP ${tok.status} ${(awai
 const { access_token } = await tok.json();
 
 // Google Health API はときどき 503 を返すので、5xx と 429 は少し待って取り直す（4 回まで）
-async function get(url) {
+async function get(url: URL) {
   for (let i = 0; ; i++) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${access_token}` } });
     if (res.ok || i === 3 || !(res.status >= 500 || res.status === 429)) return res;
@@ -77,7 +77,7 @@ for (const s of sessions.sort((x, y) => x.b - y.b)) {
   byNight.set(key, chains);
 }
 
-const q = (m) => Math.round(m / Q) * Q;
+const q = (m: number) => Math.round(m / Q) * Q;
 const nights: ([number, number, number] | null)[] = [];
 for (let i = 0; i < weeks * 7; i++) {
   const date = new Date(Date.parse(start) + i * DAY).toISOString().slice(0, 10);

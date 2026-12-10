@@ -29,9 +29,9 @@ const VARIANTS = [
 ];
 
 // 公開するファイルの、リポジトリでの元のファイル
-const sourceOf = (f) => (SCRIPTS.includes(f) ? f.replace(/\.js$/, ".ts") : f);
+const sourceOf = (f: string) => (SCRIPTS.includes(f) ? f.replace(/\.js$/, ".ts") : f);
 
-function toJs(source, fileName) {
+function toJs(source: string, fileName: string) {
   const { outputText, diagnostics } = ts.transpileModule(source, {
     fileName: fileName.replace(/\.js$/, ".ts"),
     reportDiagnostics: true,
@@ -41,7 +41,7 @@ function toJs(source, fileName) {
   return outputText;
 }
 
-async function buildSite(outDir) {
+async function buildSite(outDir: string) {
   const root = path.join(import.meta.dirname, "..");
   fs.rmSync(outDir, { recursive: true, force: true });
   for (const f of FILES) {
