@@ -1,9 +1,9 @@
-// md.js（シール帳の本文の書き方）を Node で確かめる。ブラウザは使わない。
-// 書き方の分岐はここで網羅し、ブラウザで出るかは smoke.e2e.js のシール帳の 1 本で代表して確かめる。
+// md.ts（シール帳の本文の書き方）を Node で確かめる。ブラウザは使わない。
+// 書き方の分岐はここで網羅し、ブラウザで出るかは smoke.e2e.ts のシール帳の 1 本で代表して確かめる。
 // e2e/ に置くのは、CI の e2e ジョブ（npm run e2e）で一緒に動かすため
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const MD = require("../md.js");
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as MD from "../md.ts";
 
 const p = (...c) => ({ type: "p", c });
 const br = { type: "br" };

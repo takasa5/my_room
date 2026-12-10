@@ -5,7 +5,7 @@
 ## 書くときの決まり
 
 * `filmarks.js`・`github.js`・`posts.js`・`diary.js`・`sleep.js`・`lives.js`・`checkins.js` は `scripts/fetch-*.mjs` が作り、`update-data.yml` が毎日作り直す。手で書き換えず、直すなら取得スクリプトを直す
-* 公開リポジトリなので、睡眠とチェックインは出す項目を絞っている（`scripts/check-data.js` が止める）。出す項目を増やすときは先に聞く。Secret の `CHECKINS_EXCLUDE_PLACES`（除外する市区町村）の中身は、コード・テスト・コミット・PR・ログのどこにも書かない
+* 公開リポジトリなので、睡眠とチェックインは出す項目を絞っている（`scripts/check-data.ts` が止める）。出す項目を増やすときは先に聞く。Secret の `CHECKINS_EXCLUDE_PLACES`（除外する市区町村）の中身は、コード・テスト・コミット・PR・ログのどこにも書かない
 * `likes.js`（シール帳の中身）は手で書く。書き方はファイルの頭にある。`likes-layout.js`（シールの置き場所）は、ページを `?item=mug&edit` で開いてドラッグで並べ、「配置をコピー」で書き出したもので置き換える
 * `likes/` の写真は `scripts/make-sticker.py` で背景を抜く（位置情報などのメタデータも消える）。元の写真はコミットしない。人が写り込んでいないかは、できた画像を目で確かめる。キャラクター・実在の人物・商品の写真は、権利者のガイドラインを確かめてから使い、要る権利表記は `credit` に書く
 * Notion のページへのリンクを足したら、ログインしていない状態で開けるかを確かめる（`node scripts/check-links.mjs`）。Notion は公開していないページでも HTTP 200 を返すので、ステータスでは分からない
@@ -20,4 +20,4 @@
 
 E2E を書く、直す、足すか判断するときは、`e2e` スキル（[.claude/skills/e2e/SKILL.md](.claude/skills/e2e/SKILL.md)）に従う。
 
-Claude Desktop で画面を確認したい・触りたいと言われたら、まずページを 1 枚の HTML にして（スクリプトと `likes/` の画像を埋め込む）ファイルで渡す。スクショや artifact の公開より先にこれを選ぶ。
+Claude Desktop で画面を確認したい・触りたいと言われたら、まず `node scripts/build-site.ts` で作った公開物を 1 枚の HTML にして（スクリプトと `likes/` の画像を埋め込む）ファイルで渡す。スクショや artifact の公開より先にこれを選ぶ。

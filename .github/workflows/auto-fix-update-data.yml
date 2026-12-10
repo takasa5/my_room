@@ -290,7 +290,7 @@ jobs:
                 *) echo "$f はこの job では試せない（Secret が要る）" >> "$log"; ok=false ;;
               esac
             done
-            run node scripts/check-data.js || ok=false
+            run node scripts/check-data.ts || ok=false
           else
             ok=false
           fi

@@ -3,18 +3,23 @@
 // あわせて、部屋の絵をここで描いておく（ブラウザで毎回レイトレースしないように）。
 //   * 部屋の絵: 公開する index.html の <!-- room-art --> を、画面幅ごとの <template class="room-art"> に置き換える
 //   * 一覧の寄りの AA: 画面幅・小物ごとに art/<文字数>/<小物の id>.html に書く（見えてきたカードの分だけ読む）
-// どちらも scene.js の採用中の版（Scene.DEFAULT_STYLE）。?style= で別の版を選んだときは、ページがその場で描く。
-//   node scripts/build-site.js [出力先（既定は _site）]
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-const Scene = require("../scene.js");
+// どちらも scene.ts の採用中の版（Scene.DEFAULT_STYLE）。?style= で別の版を選んだときは、ページがその場で描く。
+//   node scripts/build-site.ts [出力先（既定は _site）]
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import * as Scene from "../scene.ts";
+
+// ページのスクリプトは TypeScript で書き、公開するときに型を取り除いて .js にする（import の .ts も .js に書き換える）
+const SCRIPTS = ["app.js", "scene.js", "md.js"];
 
 const FILES = [
   "index.html", "data.js", "filmarks.js", "github.js", "posts.js", "diary.js", "sleep.js", "lives.js", "checkins.js", "likes.js", "likes-layout.js", "md.js", "scene.js", "app.js", "social-preview.png",
   "fonts/JetBrainsMono-latin.woff2", "fonts/OFL.txt",
-  // シール帳の画像とライセンス（likes/ の中は全部。使っていない画像は scripts/check-data.js がエラーにする）
-  ...fs.readdirSync(path.join(__dirname, "..", "likes")).sort().map((f) => `likes/${f}`)
+  // シール帳の画像とライセンス（likes/ の中は全部。使っていない画像は scripts/check-data.ts がエラーにする）
+  ...fs.readdirSync(path.join(import.meta.dirname, "..", "likes")).sort().map((f) => `likes/${f}`)
 ];
 
 // 描いておく画面幅。index.html は上から順に data-media に合う最初のものを使う（data-media がなければ常に合う）
@@ -23,15 +28,29 @@ const VARIANTS = [
   { cols: Scene.STYLES[Scene.DEFAULT_STYLE].cols, media: null }
 ];
 
+// 公開するファイルの、リポジトリでの元のファイル
+const sourceOf = (f) => (SCRIPTS.includes(f) ? f.replace(/\.js$/, ".ts") : f);
+
+function toJs(source, fileName) {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    fileName: fileName.replace(/\.js$/, ".ts"),
+    reportDiagnostics: true,
+    compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext, rewriteRelativeImportExtensions: true, verbatimModuleSyntax: true },
+  });
+  if (diagnostics.length) throw new Error(`${fileName}: ${ts.flattenDiagnosticMessageText(diagnostics[0].messageText, "\n")}`);
+  return outputText;
+}
+
 async function buildSite(outDir) {
-  const root = path.join(__dirname, "..");
+  const root = path.join(import.meta.dirname, "..");
   fs.rmSync(outDir, { recursive: true, force: true });
   for (const f of FILES) {
     fs.mkdirSync(path.dirname(path.join(outDir, f)), { recursive: true });
-    fs.copyFileSync(path.join(root, f), path.join(outDir, f));
+    if (SCRIPTS.includes(f)) fs.writeFileSync(path.join(outDir, f), toJs(fs.readFileSync(path.join(root, sourceOf(f)), "utf8"), f));
+    else fs.copyFileSync(path.join(root, f), path.join(outDir, f));
   }
 
-  const sandbox = { window: {} };
+  const sandbox = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), sandbox, { filename: "data.js" });
   const items = sandbox.window.ROOM_DATA.items;
 
@@ -53,9 +72,9 @@ async function buildSite(outDir) {
   return outDir;
 }
 
-module.exports = { FILES, buildSite };
+export { FILES, sourceOf, buildSite };
 
-if (require.main === module) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = path.resolve(process.argv[2] || "_site");
   buildSite(out).then(() => console.log(`${FILES.length} 件と、描いておいた部屋の絵を ${out} に置いた: ${FILES.join(", ")}`))
     .catch((e) => { console.error(e); process.exit(1); });

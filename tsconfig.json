@@ -1,5 +1,6 @@
 {
-  // JavaScript のまま、JSDoc と推論で型を確かめる（npm run typecheck）。ビルドはしない
+  // 型を確かめるだけ（npm run typecheck）。ページのスクリプトは scripts/build-site.ts が公開するときに .js にする。
+  // Node で動かすもの（scripts/・tests/・e2e/）は Node が型を取り除いてそのまま動かす
   "compilerOptions": {
     "target": "es2024",
     "module": "nodenext",
@@ -8,10 +9,13 @@
     "types": ["node"],
     "allowJs": true,
     "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "noEmit": true,
     "skipLibCheck": true,
-    // まずは推論で分かる誤りだけを見る。strict は JSDoc を書き足してから
+    // まずは推論で分かる誤りだけを見る。strict は型を書き足してから
     "strict": false
   },
-  "include": ["*.js", "scripts/**/*.js", "scripts/**/*.mjs", "e2e/**/*.js", "types/*.d.ts", "eslint.config.mjs", "eslint-rules/*.mjs"]
+  "include": ["*.ts", "*.js", "scripts/**/*", "e2e/**/*", "tests/**/*", "types/*.d.ts", "eslint.config.mjs", "eslint-rules/*.mjs"]
 }

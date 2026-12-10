@@ -463,8 +463,8 @@
     <!-- room-art -->
     <pre id="room" aria-hidden="true"></pre>
     <script>
-    // ビルドで描いておいた絵（scripts/build-site.js が上の room-art の印のところに <template> で入れる）を、最初の描画より前に入れる。
-    // 無いとき（リポジトリの index.html をそのまま開いたとき）や ?style= で別の版を選んだときは、下の script がその場で描く
+    // ビルドで描いておいた絵（scripts/build-site.ts が上の room-art の印のところに <template> で入れる）を、最初の描画より前に入れる。
+    // ?style= で別の版を選んだときは、app.ts がその場で描く
     (function () {
       var pre = document.getElementById("room");
       var want = new URLSearchParams(location.search).get("style");
@@ -510,13 +510,11 @@
   <script src="sleep.js" defer></script>
   <script src="lives.js" defer></script>
   <script src="checkins.js" defer></script>
-  <script src="md.js?v=1" defer></script>
   <script src="likes.js?v=3" defer></script>
   <script src="likes-layout.js?v=1" defer></script>
-  <script src="scene.js?v=25" defer></script>
   <!-- 訪問の計測（GoatCounter。Cookie を使わない）。読み込みで 1 回数え、小物を開いたときと外へのリンクを押したときは下の track() で数える。
        localhost や file:// では数えない（GoatCounter の既定） -->
   <script data-goatcounter="https://takasa5.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-  <script src="app.js?v=1" defer></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

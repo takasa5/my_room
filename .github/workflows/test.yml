@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # data.js の形が index.html と scene.js の期待どおりか。main へのマージがそのまま公開になるので、ここで止める。
+  # data.js の形が index.html と scene.ts の期待どおりか。main へのマージがそのまま公開になるので、ここで止める。
   data:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
-      - run: node scripts/check-data.js
+      - run: node scripts/check-data.ts
 
   # CLAUDE.md の約束のうち機械で確かめられるもの（取った中身をログに出さない、A を変えたら B も揃える）と、型。
   rules:

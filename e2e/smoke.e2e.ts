@@ -2,16 +2,17 @@
 // 外部への通信（ブクログ、Spotify、Filmarks の画像など）はすべて差し替え、
 // CI の結果が外部サイトの状態に左右されないようにする。
 //   npm run e2e
-const { test, before, after } = require("node:test");
-const assert = require("node:assert/strict");
-const http = require("node:http");
-const fs = require("node:fs");
-const path = require("node:path");
-const os = require("node:os");
-const { chromium } = require("playwright-core");
-const { buildSite } = require("../scripts/build-site.js");
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { chromium } from "playwright-core";
+import { buildSite } from "../scripts/build-site.ts";
+import * as MD from "../md.ts";
 
-const outDir = path.join(__dirname, ".output");
+const outDir = path.join(import.meta.dirname, ".output");
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain"
@@ -39,7 +40,7 @@ const setCheckins = (page) => page.evaluate((ci) => { window.CHECKINS = ci; }, F
 let server, base, browser;
 
 before(async () => {
-  // デプロイと同じ公開物（scripts/build-site.js）を作って配信する。公開対象に足し忘れたファイルは 404 になって失敗する
+  // デプロイと同じ公開物（scripts/build-site.ts）を作って配信する。公開対象に足し忘れたファイルは 404 になって失敗する
   const root = await buildSite(fs.mkdtempSync(path.join(os.tmpdir(), "my_room-site-")));
   server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -51,7 +52,7 @@ before(async () => {
     fs.createReadStream(file).pipe(res);
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  base = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}/`;
+  base = `http://127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}/`;
   browser = await chromium.launch();
 });
 
@@ -202,7 +203,7 @@ test("日記帳を押すと一番新しい見開きが出て、前後にめく�
   assert.ok(Math.abs(await box() - first) < 1, "めくると見開きの高さが変わる");
   for (let n = last; n > 0; n--) await page.keyboard.press("ArrowLeft");
   // 写真が読めたあとも（失敗して空の紙にならずに）残っていること
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .spread img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .spread img")].every((im) => (im as HTMLImageElement).complete));
   assert.equal(await panel.locator(".spread img").count(), 2);
 }));
 
@@ -211,7 +212,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   const panel = await openPanel(page, "mug");
   const book = panel.locator(".book");
   // 自前で配信する画像が読めている（公開物に likes/ が入っている）
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => (im as HTMLImageElement).complete));
   assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
 
   // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
@@ -262,7 +263,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.ok(rich, "リストとリンクを本文に書いたシールがない（テストの前提）");
   await st.click();
   await goTo(rich.name);
-  const links = await page.evaluate((src) => MD.refs(MD.parse(src)).links, rich.note);
+  const links = MD.refs(MD.parse(rich.note)).links;   // ページと同じ md.ts を Node で読む
   assert.deepEqual(await book.locator(".note .body a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))), links);
   assert.ok(await book.locator(".note .body a").evaluateAll((as) => as.every((a) => a.target === "_blank" && a.rel === "noopener")), "本文のリンクが新しいタブで開かない");
   assert.ok(await book.locator(".note .body li").count() > 0, "本文のリストが出ていない");
@@ -278,7 +279,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   const pictured = lk.stickers.find((s) => s.note && /^!\[/m.test(s.note));
   assert.ok(pictured, "本文に画像を置いたシールがない（テストの前提）");
   await goTo(pictured.name);
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => (im as HTMLImageElement).complete));
   assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "本文の画像が読めていない");
   assert.ok(await fits(), "本文の画像が読めたあと、詳細のメモがシール帳の上下にはみ出している");
   await page.keyboard.press("Escape");
@@ -295,7 +296,7 @@ test("パソコンを押すと GitHub の草とリポジトリのカードが出
   assert.equal(await panel.locator(".grass i").count(), gh.levels.length);
   assert.equal(await panel.locator("a.grass-note").getAttribute("href"), gh.url);
   // 画像が読めたあとも（失敗して消えずに）全部残っていること
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .repos img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .repos img")].every((im) => (im as HTMLImageElement).complete));
   assert.deepEqual(
     await panel.locator(".repos a.image-link").evaluateAll((as) => as.map((a) => a.href)),
     gh.repos.map((r) => r.url)
@@ -389,7 +390,7 @@ test("窓を押すと写真付きのチェックインのカードが出て、�
   assert.equal(await panel.locator(".visit").first().locator(".what").textContent(), `${ci[0].category} · ${ci[0].place}`);
   // 写真が何枚もあるものだけ、押すと次の写真へ（最後の次は最初）
   const first = panel.locator(".visit .shot").first(), img = first.locator("img");
-  await page.waitForFunction(() => /** @type {HTMLImageElement} */ (document.querySelector("#panel .visit img")).complete);
+  await page.waitForFunction(() => (document.querySelector("#panel .visit img") as HTMLImageElement).complete);
   assert.equal(await img.getAttribute("src"), ci[0].photos[0].url);
   assert.equal(await first.locator(".count").textContent(), "1 / 3");
   for (const n of [1, 2, 0]) {
