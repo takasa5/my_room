@@ -18,3 +18,12 @@ interface Window {
 
 // md.js はページでは window.MD になる
 declare const MD: typeof import("../md.js");
+
+// scene.js はページでは window.Scene になる
+declare const Scene: typeof import("../scene.js");
+
+// app.js がパネルの要素に付ける、キー操作を受ける関数
+interface HTMLElement {
+  turn?: (d: number) => void;                  // 日記帳: ← → でめくる
+  key?: (e: KeyboardEvent) => boolean;         // シール帳: 受け取ったキーを使ったら true
+}
