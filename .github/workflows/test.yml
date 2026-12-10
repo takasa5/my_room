@@ -38,6 +38,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run knip
       - run: npm test
 
   # index.html を Chromium で開いて、部屋が描けて小物を押すとパネルが開くかを確かめる。

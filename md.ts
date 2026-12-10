@@ -110,4 +110,4 @@ function refs(blocks: Block[]): { links: string[], images: string[] } {
 }
 
 export { parse, refs };
-export type { Inline, Block };
+export type { Inline };

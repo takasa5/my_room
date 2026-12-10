@@ -14,7 +14,7 @@
 
 ## 確認
 
-`npm run check`・`npm run lint`・`npm run typecheck`・`npm test`・`npm run e2e`（初回は `npm ci` と `npx playwright-core install chromium`）。どれも CI で動き、main では通らなければ公開しない。
+`npm run check`・`npm run lint`・`npm run typecheck`・`npm run knip`・`npm test`・`npm run e2e`（初回は `npm ci` と `npx playwright-core install chromium`）。どれも CI で動き、main では通らなければ公開しない。
 
 気をつけることが増えたり、同じことを直されたりしたら、文章で足す前に、まず `check`・`lint`・`test` で止められないか考える。この CLAUDE.md やスキルに書くのは、機械では判断できないことだけにする。チェックのエラー文には、何をどう直せばよいかを書く。
 
