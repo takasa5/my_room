@@ -52,7 +52,7 @@ const artistsOf = (b) => ARTISTS ? text(b.properties?.[ARTISTS]).split(",").map(
 
 // 年ごとの本数（いちばん古い年から今年まで、行かなかった年は 0）
 const thisYear = Number(lives[0].date.slice(0, 4));
-const firstYear = Number(lives.at(-1).date.slice(0, 4));
+const firstYear = Number(lives[lives.length - 1].date.slice(0, 4));
 const perYear = new Map();
 for (const { date } of lives) perYear.set(Number(date.slice(0, 4)), (perYear.get(Number(date.slice(0, 4))) || 0) + 1);
 const years = [];

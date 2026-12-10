@@ -72,7 +72,7 @@ const SCRAP_KIND = {
 };
 
 // ---- マテリアル --------------------------------------------------------
-const M = (c, extra?) => Object.assign({ c }, extra || {});
+const M = (c: number[] | null, extra?: Record<string, any>): Mat => Object.assign({ c }, extra || {});
 const plaster = [0.80, 0.74, 0.66];
 
 const tex = {
@@ -258,7 +258,18 @@ const emitTex = {
 };
 
 // ---- オブジェクト ------------------------------------------------------
-const objs = [];
+// 材質。c は色（tex で塗るときは null）。ほかの項目は M の第 2 引数で足す
+type Mat = { c: number[] | null, [k: string]: any };
+// 箱（k: 0）、球（1）、縦の円柱（2）、水平に回した箱（3）
+type Obj = { m: Mat, id: string } & (
+  | { k: 0, b: number[] }
+  | { k: 1, c: number[], r: number }
+  | { k: 2, cx: number, cz: number, r: number, y0: number, y1: number }
+  | { k: 3, c: number[], h: number[], cos: number, sin: number });
+// 光線が当たったもの。o はオブジェクト、wall は部屋の壁・床・天井（ax は軸、side は向き）
+type Hit = { t: number, n: number[], o: Obj | null, wall?: { ax: number, side: number, t: number } | null };
+
+const objs: Obj[] = [];
 const B = (x0, y0, z0, x1, y1, z1, mat, id) => objs.push({ k: 0, b: [x0, y0, z0, x1, y1, z1], m: mat, id });
 const S = (cx, cy, cz, r, mat, id) => objs.push({ k: 1, c: [cx, cy, cz], r, m: mat, id });
 const C = (cx, cz, r, y0, y1, mat, id) => objs.push({ k: 2, cx, cz, r, y0, y1, m: mat, id });
@@ -460,7 +471,7 @@ const groups = [...groupMap.values()];
 
 // ---- 交差判定 -----------------------------------------------------------
 const EPS = 1e-4;
-const H = { t: 0, n: [0, 0, 0], o: null, wall: null };
+const H: Hit = { t: 0, n: [0, 0, 0], o: null, wall: null };
 
 function slab(ox, oy, oz, ix, iy, iz, b, tmax) {
   let t1 = (b[0] - ox) * ix, t2 = (b[3] - ox) * ix;
@@ -575,7 +586,7 @@ function trace(ox, oy, oz, dx, dy, dz, out) {
   const w = wallHit(ox, oy, oz, dx, dy, dz);
   let best = w ? w.t : Infinity;
   out.o = null; out.wall = null;
-  const tmp = { t: 0, n: [0, 0, 0], o: null };
+  const tmp: Hit = { t: 0, n: [0, 0, 0], o: null };
   for (const g of groups) {
     if (slab(ox, oy, oz, ix, iy, iz, g.b, best) < 0) continue;
     for (const o of g.items) {
@@ -655,18 +666,18 @@ function pointLight(px, py, pz, n, L, C, skip, acc, falloff) {
 }
 
 function shade(ox, oy, oz, dx, dy, dz) {
-  const h = { t: 0, n: [0, 0, 0], o: null, wall: null };
+  const h: Hit = { t: 0, n: [0, 0, 0], o: null, wall: null };
   if (!trace(ox, oy, oz, dx, dy, dz, h)) return { c: sky(dx, dy, dz), id: "window" };
   const px = ox + dx * h.t, py = oy + dy * h.t, pz = oz + dz * h.t, n = h.n;
-  let mat, id = null;
+  let mat: Mat, id: string | null = null;
   if (h.o) { mat = h.o.m; id = h.o.id; }
-  else mat = h.wall.ax === 1 ? (h.wall.side < 0 ? floorMat : ceilMat) : wallMat;
+  else mat = h.wall!.ax === 1 ? (h.wall!.side < 0 ? floorMat : ceilMat) : wallMat;
   const p = [px, py, pz];
 
   if (mat.emit) return { c: mat.emit.slice(), id };
   if (mat.emitTex) { const e = mat.emitTex(p); const g = mat.gain || 1; return { c: [e[0] * g, e[1] * g, e[2] * g], id }; }
 
-  let uv = null;
+  let uv: number[] | null = null;
   if (h.o && h.o.k === 3) {
     const o = h.o, tx = px - o.c[0], tz = pz - o.c[2];
     uv = [((tx * o.cos + tz * o.sin) / o.h[0] + 1) / 2, ((-tx * o.sin + tz * o.cos) / o.h[2] + 1) / 2];
@@ -825,7 +836,7 @@ const esc = (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;
 
 /** 絵の y 行目を HTML にする。同じ色・同じ物の連続をひとつの <span> にまとめ、items にある物には data-id を付ける */
 function rowHTML(sc, y, items?) {
-  let html = "", run = "", runColor = null, runId = null;
+  let html = "", run = "", runColor: string | null = null, runId: string | null = null;
   const flush = () => {
     if (!run) return;
     const idAttr = runId ? ` data-id="${runId}"` : "";
@@ -872,9 +883,9 @@ async function cropHTML(focus, box, cols, rows, st) {
   const x0 = Math.max(0, Math.min(VC - CROP_W, Math.round(cx - CROP_W / 2)));
   const y0 = Math.max(0, Math.min(VR - CROP_H, Math.round(cy - CROP_H / 2)));
   const sc = stylize(await render(VC, VR, CELL_ASPECT, null, [x0, y0, x0 + CROP_W, y0 + CROP_H]), st);
-  const out = [];
+  const out: string[] = [];
   for (let y = 0; y < sc.rows; y++) {
-    let html = "", run = "", runColor = null;
+    let html = "", run = "", runColor: string | null = null;
     const flush = () => { if (run) html += runColor ? `<span style="color:${runColor}">${run}</span>` : run; run = ""; };
     for (let x = 0; x < sc.cols; x++) {
       const i = y * sc.cols + x, c = sc.ch[i];

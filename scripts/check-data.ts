@@ -7,7 +7,7 @@ import vm from "node:vm";
 import * as MD from "../md.ts";
 
 const root = path.join(import.meta.dirname, "..");
-const errors = [];
+const errors: string[] = [];
 const fail = (where, msg) => errors.push(`${where}: ${msg}`);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

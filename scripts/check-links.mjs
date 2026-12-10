@@ -52,7 +52,7 @@ try {
     }
   }
 } catch (e) {
-  console.error(`Error: リンクを確かめられなかった: ${e.message}`);
+  console.error(`Error: リンクを確かめられなかった: ${/** @type {Error} */ (e).message}`);
   process.exit(2);
 }
 

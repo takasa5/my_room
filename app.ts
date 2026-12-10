@@ -6,7 +6,7 @@ import * as MD from "./md.ts";
 document.addEventListener("DOMContentLoaded", async function () {
   const data = window.ROOM_DATA;
   const items: Record<string, any> = data.items;
-  const pre = document.getElementById("room");
+  const pre = document.getElementById("room")!;
   const panel = (document.getElementById("panel") as HTMLDialogElement);
   // イベントが起きた要素から selector に合う一番近い要素を探す（要素でないところで起きたときは null）
   const closestOf = (e: Event, selector: string): HTMLElement | null => (e.target instanceof Element ? (e.target.closest(selector) as HTMLElement | null) : null);
@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   let spansById: Record<string, HTMLElement[]> = {};
   function indexSpans() {
     spansById = {};
-    for (const el of (pre.querySelectorAll("span[data-id]") as NodeListOf<HTMLElement>)) (spansById[el.dataset.id] ||= []).push(el);
+    for (const el of (pre.querySelectorAll("span[data-id]") as NodeListOf<HTMLElement>)) (spansById[el.dataset.id!] ||= []).push(el);
   }
   const spansOf = (id) => spansById[id] || [];
 
@@ -113,13 +113,13 @@ document.addEventListener("DOMContentLoaded", async function () {
     if (!fromHistory && itemInURL() !== id) history.pushState({ panel: id }, "", urlWith(id));
     pushAnim(id);
     setTimeout(() => {
-      document.getElementById("panel-title").textContent = it.title;
-      document.getElementById("panel-links").replaceChildren(...(it.links || []).map((l) => {
+      document.getElementById("panel-title")!.textContent = it.title;
+      document.getElementById("panel-links")!.replaceChildren(...(it.links || []).map((l) => {
         const li = document.createElement("li"), a = document.createElement("a");
         a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = l.label;
         li.append(a); return li;
       }));
-      const extra = document.getElementById("panel-extra");
+      const extra = document.getElementById("panel-extra")!;
       extra.replaceChildren();
       const di = it.diary && window.DIARY;        // diary.js が無い・空なら何も出さない
       const li = it.lives && window.LIVES;        // lives.js が無い・空なら何も出さない
@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // 日記帳: 古い順に 1・2 枚目、3・4 枚目…を見開きで並べ、前後へめくる。最初は一番新しい見開きを開く。
   // 写真は今の見開きと前後の見開きの分だけ読む（全部を一度には読まない）
-  let diarySpread = null;                    // 今開いている見開きの番号（パネルを閉じても覚えておく）
+  let diarySpread: number | null = null;                    // 今開いている見開きの番号（パネルを閉じても覚えておく）
   function diaryPart(di) {
     const pages = di.pages, last = Math.ceil(pages.length / 2) - 1;
     // めくってもパネルの高さが変わらないよう、全ページの縦横比（高さ÷幅）の平均を、どの写真の枠にも使う。
@@ -237,8 +237,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (n > 0) preload(n - 1);
       if (n < last) preload(n + 1);
     }
-    prev.addEventListener("click", () => { if (diarySpread > 0) show(diarySpread - 1); });
-    next.addEventListener("click", () => { if (diarySpread < last) show(diarySpread + 1); });
+    prev.addEventListener("click", () => { if (diarySpread! > 0) show(diarySpread! - 1); });
+    next.addEventListener("click", () => { if (diarySpread! < last) show(diarySpread! + 1); });
     box.turn = (d) => (d < 0 ? prev : next).click();   // パネルの ← → から呼ぶ
     show(diarySpread);
     return box;
@@ -256,22 +256,22 @@ document.addEventListener("DOMContentLoaded", async function () {
       <div class="years" role="img" aria-label="年ごとのライブの本数（${first}〜${last}）"></div>
       <div class="years-axis" aria-hidden="true"><span>${first}</span><span>${last}</span></div>
       <ul class="stubs" aria-label="最近のライブ"></ul>`;
-    box.querySelector(".lives-head b").textContent = li.total;
-    box.querySelector(".years").replaceChildren(...li.years.map(([y, n], i) => {
+    box.querySelector(".lives-head b")!.textContent = li.total;
+    box.querySelector(".years")!.replaceChildren(...li.years.map(([y, n], i) => {
       const bar = document.createElement("i");
       bar.style.setProperty("--n", String(n)); bar.style.setProperty("--max", String(max));
       bar.title = `${y}: ${n}`;
       if (!n) bar.className = "zero"; else if (i === li.years.length - 1) bar.className = "now";
       return bar;
     }));
-    box.querySelector(".stubs").replaceChildren(...li.lives.map((l) => {
+    box.querySelector(".stubs")!.replaceChildren(...li.lives.map((l) => {
       const item = document.createElement("li"), a = document.createElement("a");
       a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.className = "stub";
       const d = new Date(l.date + "T00:00:00Z");
       a.innerHTML = `<span class="shot"></span><span class="info">
         <span class="date">${l.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
         <span class="artist"></span><span class="what"></span><span class="what"></span></span>`;
-      const shot = a.querySelector(".shot");
+      const shot = a.querySelector(".shot")!;
       const note = () => { const s = document.createElement("span"); s.className = "note"; s.textContent = "♪"; s.setAttribute("aria-hidden", "true"); return s; };
       if (l.image) {
         const img = document.createElement("img");
@@ -280,7 +280,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         img.addEventListener("error", () => img.replaceWith(note()));   // 取れなければ写真のない半券にする
         shot.append(img);
       } else shot.append(note());
-      const [artist, title, venue] = [a.querySelector(".artist"), ...a.querySelectorAll(".what")];
+      const [artist, title, venue] = [a.querySelector(".artist")!, ...a.querySelectorAll(".what")];
       artist.textContent = l.artists.join(" × ") || l.title;
       title.textContent = l.title;
       if (l.venue) venue.textContent = "@ " + l.venue; else venue.remove();
@@ -319,7 +319,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     box.className = "checkins";
     box.setAttribute("aria-label", "最近のチェックイン");
     box.innerHTML = `<div class="checkins-head"><small>THIS WEEK</small><b></b><span>check-ins in the last ${ci.days} days</span></div>`;
-    box.querySelector(".checkins-head b").textContent = ci.count;
+    box.querySelector(".checkins-head b")!.textContent = ci.count;
     if (!ci.checkins.length) {
       const p = document.createElement("p");
       p.className = "empty"; p.textContent = "この 1 週間は写真付きのチェックインがありません";
@@ -337,9 +337,9 @@ document.addEventListener("DOMContentLoaded", async function () {
       fig.innerHTML = `<button type="button" class="shot"><img alt=""></button><figcaption>
         <span class="date">${c.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
         <span class="venue"></span><span class="what"></span></figcaption>`;
-      const shot = (fig.querySelector(".shot") as HTMLElement), img = shot.querySelector("img");
-      fig.querySelector(".venue").textContent = c.venue;
-      fig.querySelector(".what").textContent = [c.category, c.place].filter(Boolean).join(" · ");
+      const shot = (fig.querySelector(".shot") as HTMLElement), img = shot.querySelector("img")!;
+      fig.querySelector(".venue")!.textContent = c.venue;
+      fig.querySelector(".what")!.textContent = [c.category, c.place].filter(Boolean).join(" · ");
       let n = 0;
       const count = document.createElement("span");
       count.className = "count"; count.setAttribute("aria-hidden", "true");
@@ -386,13 +386,13 @@ document.addEventListener("DOMContentLoaded", async function () {
       for (let i = 1; i < pages; i++) if (on(i).length < on(p).length) p = i;
       const w = 22 * (0.8 + hash01(name, 1) * 0.4);
       const hx = w / 2 + 4, hy = (w / 2) * 0.75 + 7;   // ページ（3:4）の端からはみ出さない
-      let best = null, bestD = -Infinity;
+      let best: { x: number, y: number } | null = null, bestD = -Infinity;
       for (let k = 0; k < 160; k++) {        // 候補を試し、ほかのシールからいちばん離れた所を選ぶ
         const x = hx + hash01(name, 10 + k) * (100 - 2 * hx), y = hy + hash01(name, 300 + k) * (100 - 2 * hy);
         const d = Math.min(99, ...on(p).map((o) => Math.hypot(o.x - x, (o.y - y) * 0.75 * 1.33) - (o.w + w) / 2));
         if (d > bestD) { bestD = d; best = { x, y }; }
       }
-      at[name] = { p, x: +best.x.toFixed(1), y: +best.y.toFixed(1), w: +w.toFixed(1), r: Math.round(hash01(name, 5) * 24 - 12), z: 1 + Math.floor(hash01(name, 6) * 8) };
+      at[name] = { p, x: +best!.x.toFixed(1), y: +best!.y.toFixed(1), w: +w.toFixed(1), r: Math.round(hash01(name, 5) * 24 - 12), z: 1 + Math.floor(hash01(name, 6) * 8) };
     }
     return { at, pages };
   }
@@ -446,8 +446,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       <div class="sheets"></div><div class="note" hidden></div>
       <div class="diary-nav"><button type="button" aria-label="前のページ">&lt; 前</button><span aria-live="polite"></span><button type="button" aria-label="次のページ">次 &gt;</button></div>`;
     const sheets = (book.querySelector(".sheets") as HTMLElement), note = (book.querySelector(".note") as HTMLElement);
-    const [prev, next] = (book.querySelectorAll(".diary-nav button") as NodeListOf<HTMLButtonElement>), where = book.querySelector(".diary-nav span");
-    const head = book.querySelector(".book-head span"), toDis = book.querySelector(".to-dis");
+    const [prev, next] = (book.querySelectorAll(".diary-nav button") as NodeListOf<HTMLButtonElement>), where = book.querySelector(".diary-nav span")!;
+    const head = book.querySelector(".book-head span")!, toDis = book.querySelector(".to-dis")!;
 
     function stickerEl(s) {
       const b = document.createElement("button"), art = document.createElement("span"), name = document.createElement("span");
@@ -487,7 +487,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const pg = document.createElement("div");
         pg.className = "pg";
         pg.innerHTML = `<ul class="peeled" aria-label="Dislikes"></ul>`;
-        pg.querySelector(".peeled").replaceChildren(...lk.dislikes.slice(j * size, (j + 1) * size).map((d) => {
+        pg.querySelector(".peeled")!.replaceChildren(...lk.dislikes.slice(j * size, (j + 1) * size).map((d) => {
           const li = document.createElement("li");
           li.className = ["", "o", "s"][Math.floor(hash01(d.text, 5) * 3)];
           li.style.setProperty("--r", (hash01(d.text, 4) * 8 - 4).toFixed(1));
@@ -506,7 +506,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       unfocus();
       book.classList.toggle("dis", dis);
       head.innerHTML = dis ? "DISLIKES · <b></b>" : "LIKES · <b></b> stickers";
-      head.querySelector("b").textContent = dis ? lk.dislikes.length : stickers.length;
+      head.querySelector("b")!.textContent = dis ? lk.dislikes.length : stickers.length;
       toDis.textContent = dis ? "← Likes 💕" : "💔 Dislikes →";
       if (dis) { sheets.replaceChildren(...disPages()); return; }
       cur = Math.max(0, Math.min(last(), n));
@@ -533,13 +533,13 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (!panel.contains(document.activeElement)) el.focus({ preventScroll: true });
       note.innerHTML = `<button type="button" class="x" aria-label="詳細を閉じる">[x]</button><small></small><h3></h3>
         <div class="row"><button type="button" data-d="-1" aria-label="前のシール">‹ prev</button><span></span><button type="button" data-d="1" aria-label="次のシール">next ›</button></div>`;
-      note.querySelector("small").textContent = s.tag ? "#" + s.tag : "";
-      note.querySelector("h3").textContent = s.name;
-      note.querySelector(".row span").textContent = `${order.indexOf(name) + 1} / ${order.length}`;
-      const extras = [];
+      note.querySelector("small")!.textContent = s.tag ? "#" + s.tag : "";
+      note.querySelector("h3")!.textContent = s.name;
+      note.querySelector(".row span")!.textContent = `${order.indexOf(name) + 1} / ${order.length}`;
+      const extras: HTMLElement[] = [];
       if (s.note) { const b = document.createElement("div"); b.className = "body"; b.append(...mdEls(s.note)); extras.push(b); }
       if (s.credit) { const c = document.createElement("div"); c.className = "credit"; c.append(...mdEls(s.credit)); extras.push(c); }
-      note.querySelector("h3").after(...extras);
+      note.querySelector("h3")!.after(...extras);
       note.hidden = false;
       place(el);
       // 本文の画像は読めてから高さが決まるので、置き直す
@@ -601,17 +601,17 @@ document.addEventListener("DOMContentLoaded", async function () {
       show(Math.floor(p / per()));
     };
     // キラ: カーソルの位置をシールに渡す（1 フレームに 1 回）。離れたら真ん中に戻す
-    let kiraRaf = 0, kiraEv = null;
+    let kiraRaf = 0, kiraEv: PointerEvent | null = null;
     sheets.addEventListener("pointermove", (e) => {
       kiraEv = e;
       if (editing || kiraRaf) return;
       kiraRaf = requestAnimationFrame(() => {
         kiraRaf = 0;
-        const st = kiraEv.target.closest(".st.kira");
+        const st = closestOf(kiraEv!, ".st.kira");
         if (!st) return;
         const r = st.getBoundingClientRect();
-        st.style.setProperty("--mx", ((kiraEv.clientX - r.left) / r.width * 100).toFixed(1));
-        st.style.setProperty("--my", ((kiraEv.clientY - r.top) / r.height * 100).toFixed(1));
+        st.style.setProperty("--mx", ((kiraEv!.clientX - r.left) / r.width * 100).toFixed(1));
+        st.style.setProperty("--my", ((kiraEv!.clientY - r.top) / r.height * 100).toFixed(1));
       });
     });
     sheets.addEventListener("pointerout", (e) => {
@@ -631,8 +631,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     bar.className = "editbar";
     bar.innerHTML = `<span>EDIT · drag = 移動 · 前 / 次 に落とす = 別の見開きへ · wheel = 大きさ · shift+wheel = 傾き</span><button type="button">配置をコピー</button><textarea readonly hidden aria-label="likes-layout.js"></textarea>`;
     book.append(bar);
-    const out = bar.querySelector("textarea");
-    bar.querySelector("button").addEventListener("click", () => {
+    const out = bar.querySelector("textarea")!;
+    bar.querySelector("button")!.addEventListener("click", () => {
       const round = (n) => Math.round(n * 10) / 10;
       out.value = `// likes.js のシールの置き場所。ページを ?item=mug&edit で開いて並べ、「配置をコピー」で書き出したものでこのファイルを置き換える。
 // 名前: [ページ, x, y, 幅, 傾き, 重なり順]。x・y はシールの中心で、ページの幅・高さに対する %。幅はページの幅に対する %。傾きは度。
@@ -649,7 +649,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     sheets.addEventListener("pointerdown", (e) => {
       const el = closestOf(e, ".st"); if (!el) return;
       e.preventDefault();                    // 別のページへ移すと要素を付け替えるので、ポインタは要素ではなくウィンドウで追う
-      const v = at[el.dataset.name]; v.z = topZ(); apply(el);
+      const v = at[el.dataset.name!]; v.z = topZ(); apply(el);
       const move = (ev) => {
         const pg = [...sheets.querySelectorAll(".pg")].find((p) => { const r = p.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; });
         if (!pg || !pg.querySelector(".folio")) return;   // 空きページには置かない
@@ -672,7 +672,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     sheets.addEventListener("wheel", (e) => {
       const el = closestOf(e, ".st"); if (!el) return;
       e.preventDefault();
-      const v = at[el.dataset.name], d = Math.sign(e.deltaY || e.deltaX);
+      const v = at[el.dataset.name!], d = Math.sign(e.deltaY || e.deltaX);
       if (e.shiftKey) v.r = Math.round(v.r + d * 3); else v.w = Math.max(6, Math.min(80, v.w - d * 1.5));
       apply(el);
     }, { passive: false });
@@ -680,7 +680,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
 
   // GitHub の草（直近 gh.weeks 週）と、最近いじったリポジトリのカード画像（github.js）
   function githubParts(gh) {
-    const parts = [];
+    const parts: HTMLElement[] = [];
     if (gh.levels.length) {
       const grass = document.createElement("div");
       grass.className = "grass";
@@ -731,7 +731,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       return xs.reduce((s, m) => s + m[key], 0) / xs.length;
     });
     const bedAvg = avg7("bed"), wakeAvg = avg7("wake");
-    const runs = [];                          // 続けて記録のある区間 [最初, 最後]
+    const runs: [number, number][] = [];                          // 続けて記録のある区間 [最初, 最後]
     nights.forEach((n, i) => { if (n.missing) return; const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
     const recent = nights.slice(-28).filter((n) => !n.missing);
     const mean = (k) => recent.reduce((s, n) => s + n[k], 0) / recent.length;
@@ -746,7 +746,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
         <span class="span">avg · 4 weeks</span></div>` : "") +
       `<svg role="img" aria-label="直近 ${sl.weeks} 週の入眠と起床の時刻"></svg>
       <div class="readout"><span class="now"></span><span>last ${sl.weeks} weeks</span></div>`;
-    const svg = box.querySelector("svg"), out = box.querySelector(".now");
+    const svg = box.querySelector("svg")!, out = box.querySelector(".now")!;
 
     // 縦軸: 上が夜、下が朝。95% の晩が収まるよう偶数時の 2 時間刻みで広げる（少なくとも 22 時〜翌 10 時）。
     // 数晩だけの外れ（昼過ぎまで寝ていた日など）で軸が伸びないよう、はみ出した分はグラフの枠で切る。
@@ -755,7 +755,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     const pct = (xs, p) => xs.sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))];
     const Y0 = Math.min(22 * 60, Math.floor(pct(all.map((n) => n.bed), 0.05) / 120) * 120);
     const Y1 = Math.max(34 * 60, Math.ceil(pct(all.map((n) => n.wake), 0.95) / 120) * 120);
-    let geo = null;
+    let geo: { W: number, H: number, T: number, B: number, L: number, step: number, x: (i: number) => number, y: (m: number) => number, f: (v: number) => string } | null = null;
     function draw() {
       const W = Math.round(svg.clientWidth); if (!W || (geo && geo.W === W)) return;
       const H = Math.round(W * 0.54), L = 34, R = 6, T = 6, B = 26;
@@ -777,7 +777,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       nights.forEach((n, i) => { if (!n.missing) s += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="${f(y(n.bed))}" y2="${f(y(n.wake))}" stroke="#c9ced8" stroke-opacity=".09" stroke-width="${Math.max(step * 0.8, 0.8).toFixed(2)}"/>`; });
       // リボンは区間ごと。1 晩だけの区間は細い柱にする
       for (const [a, b] of runs) {
-        const top = [], bot = [];
+        const top: number[][] = [], bot: number[][] = [];
         for (let i = a; i <= b; i++) { top.push([x(i), y(bedAvg[i])]); bot.push([x(i), y(wakeAvg[i])]); }
         if (a === b) for (const e of [top, bot]) e.splice(0, 1, [e[0][0] - step * 0.4, e[0][1]], [e[0][0] + step * 0.4, e[0][1]]);
         const pts = (arr) => arr.map((p) => f(p[0]) + " " + f(p[1])).join("L");
@@ -797,8 +797,8 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     }
     function show(i) {
       if (!geo) return;
-      const n = nights[i], { T, H, B, step, x, y, f } = geo;
-      svg.querySelector(".hover").innerHTML = `<rect x="${f(x(i) - step / 2)}" y="${T}" width="${Math.max(step, 2).toFixed(2)}" height="${H - T - B}" fill="#c9ced8" fill-opacity=".08"/>` +
+      const n = nights[i], { T, H, B, step, x, y, f } = geo!;
+      svg.querySelector(".hover")!.innerHTML = `<rect x="${f(x(i) - step / 2)}" y="${T}" width="${Math.max(step, 2).toFixed(2)}" height="${H - T - B}" fill="#c9ced8" fill-opacity=".08"/>` +
         (n.missing ? "" : `<circle cx="${f(x(i))}" cy="${f(y(n.bed))}" r="3" fill="var(--night)" stroke="var(--panel)"/><circle cx="${f(x(i))}" cy="${f(y(n.wake))}" r="3" fill="var(--hot)" stroke="var(--panel)"/>`);
       out.className = "now" + (n.missing ? " none" : "");
       out.innerHTML = n.missing ? `${nightOf(n)}  — no record` : `${nightOf(n)}  ${clock(n.bed)} → ${clock(n.wake)}  ${dur(n.asleep)}`;
@@ -806,8 +806,8 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     const pick = (e) => {
       if (!geo) return;
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-      show(Math.max(0, Math.min(nights.length - 1, Math.floor((p.x - geo.L) / geo.step))));
+      const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+      show(Math.max(0, Math.min(nights.length - 1, Math.floor((p.x - geo!.L) / geo!.step))));
     };
     svg.addEventListener("pointermove", pick);
     svg.addEventListener("pointerdown", pick);
@@ -863,7 +863,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   // パネルを開く前に、画像と本の一覧・表紙を読んでおく（開いたときにはもう手元にある状態にする）。
   // 部屋の絵やフォントと回線を取り合わないよう、ページを読み終えて手が空いてから始める。
   // その前にパネルを開いたら、開いたときに取りに行く
-  const preloaded = [];
+  const preloaded: HTMLImageElement[] = [];
   function preloadPanels() {
     Object.values(items).filter((it) => it.image).forEach((it) => imageFor(it.image, it.imageSize));
     Object.values(items).filter((it) => it.booklog).forEach((it) => {
@@ -887,7 +887,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       window.GITHUB.repos.forEach((r) => { const im = new Image(); im.src = r.image; preloaded.push(im); });
     }
   }
-  const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000));
+  const whenIdle = (fn) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000));
   if (document.readyState === "complete") whenIdle(preloadPanels);
   else window.addEventListener("load", () => whenIdle(preloadPanels), { once: true });
 
@@ -898,15 +898,15 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     if (String(window.getSelection())) return;   // 文字を選択しただけのときは開かない
     const id = idOf(e); if (id) open(id);
   });
-  document.getElementById("panel-close").addEventListener("click", () => panel.close());
+  document.getElementById("panel-close")!.addEventListener("click", () => panel.close());
   { const id = itemInURL(); if (id) open(id, { fromHistory: true }); }   // ?item=<id> で来たら、そのパネルを開いて始める
   panel.addEventListener("click", (e) => { if (e.target === panel) panel.close(); });
   panel.addEventListener("keydown", (e) => {        // 日記帳は ← → でもめくれる。シール帳は ← → でページかシールを送り、Esc でまず詳細を閉じる
     const book = (panel.querySelector(".book") as HTMLElement | null);
-    if (book && book.key(e)) { e.preventDefault(); return; }
+    if (book?.key?.(e)) { e.preventDefault(); return; }
     const diary = (panel.querySelector(".diary") as HTMLElement | null);
     if (!diary || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-    e.preventDefault(); diary.turn(e.key === "ArrowLeft" ? -1 : 1);
+    e.preventDefault(); diary.turn?.(e.key === "ArrowLeft" ? -1 : 1);
   });
 
   // ---- 小物の一覧（カード） ----------------------------------------
@@ -919,7 +919,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     || (it.diary && window.DIARY && window.DIARY.pages.length)
     || (it.lives && window.LIVES && window.LIVES.total)
     || (it.likes && window.LIKES && window.LIKES.stickers.length));
-  const thingsEl = document.getElementById("things");
+  const thingsEl = document.getElementById("things")!;
   const cards = Object.entries(items).map(([id, it]) => {
     const li = document.createElement("li");
     li.className = "thing";
@@ -931,10 +931,10 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       (li.querySelector("a.card") as HTMLAnchorElement).href = it.links[0].url;
     } else {
       li.innerHTML = `<button type="button" class="card">${inner}</button>`;
-      li.querySelector("button.card").addEventListener("click", () => open(id));
+      li.querySelector("button.card")!.addEventListener("click", () => open(id));
     }
-    li.querySelector("h3").textContent = it.title;
-    const crop = li.querySelector("pre.crop");
+    li.querySelector("h3")!.textContent = it.title;
+    const crop = li.querySelector("pre.crop")!;
     thingsEl.append(li);
     return { id, li, crop, done: false };
   });
@@ -946,7 +946,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   thingsEl.style.setProperty("--crop-h", String(Scene.CROP_H));
   thingsEl.style.setProperty("--cell", String(CELL_ASPECT));
   // 全体の絵の陰影（小物の範囲を出すのに使う）。ここで描いたときは描き終わりに入れる
-  let sceneP = null;
+  let sceneP: Promise<ReturnType<typeof Scene.stylize>> | null = null;
   const sceneOf = () => sceneP ||= Scene.render(COLS, ROWS, CELL_ASPECT, null).then((b) => Scene.stylize(b, STYLE));
   // ビルドで描いておいたもの（art/<文字数>/<小物の id>.html）を使う。取れなかったときと ?style= のときはここで描く
   const builtCrop = (id) => !prebuilt ? Promise.resolve(null)
@@ -985,7 +985,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      const card = cards.find((c) => c.li === e.target);
+      const card = cards.find((c) => c.li === e.target)!;
       io.unobserve(card.li);
       card.li.classList.add("in");
       const built = builtCrop(card.id);    // 読み込みはすぐ始め、入れるのは見えた順に 1 枚ずつ

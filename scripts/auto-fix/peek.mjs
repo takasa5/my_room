@@ -24,6 +24,7 @@ function allowed(raw) {
 }
 
 let url = allowed(first);
+/** @type {{ method: string, headers: Record<string, string>, body?: string }} */
 const init = flag === "--post"
   ? { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "my_room" }, body: JSON.stringify(JSON.parse(data)) }
   : { method: "GET", headers: { "User-Agent": "Mozilla/5.0" } };

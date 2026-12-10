@@ -43,7 +43,7 @@ before(async () => {
   // デプロイと同じ公開物（scripts/build-site.ts）を作って配信する。公開対象に足し忘れたファイルは 404 になって失敗する
   const root = await buildSite(fs.mkdtempSync(path.join(os.tmpdir(), "my_room-site-")));
   server = http.createServer((req, res) => {
-    const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    const p = decodeURIComponent(new URL(req.url!, "http://x").pathname);
     const file = path.join(root, p === "/" ? "index.html" : p);
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end(); return;
@@ -82,7 +82,7 @@ async function routeExternal(page, { offline = false } = {}) {
 // ページを開いて部屋を描き終わるまで待つ。失敗したらスクリーンショットを残す
 async function withPage(name, opts, fn) {
   const page = await browser.newPage(opts.viewport ? { viewport: opts.viewport } : {});
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
     // offline のときは画像やスクリプトの読み込み失敗が出るのが正しい
@@ -216,7 +216,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
 
   // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
-  const seen = [];
+  const seen: string[] = [];
   for (;;) {
     seen.push(...await book.locator(".st").evaluateAll((els) => els.map((e) => e.dataset.name)));
     const next = book.locator('button[aria-label="次のページ"]');
@@ -269,7 +269,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   assert.ok(await book.locator(".note .body li").count() > 0, "本文のリストが出ていない");
   // 一番長い本文でも、メモはシール帳からはみ出さない（本文の中で縦に送る）
   const fits = () => page.evaluate(() => {
-    const b = document.querySelector("#panel .book").getBoundingClientRect(), n = document.querySelector("#panel .book .note").getBoundingClientRect();
+    const b = document.querySelector("#panel .book")!.getBoundingClientRect(), n = document.querySelector("#panel .book .note")!.getBoundingClientRect();
     return n.top >= b.top - 1 && n.bottom <= b.bottom + 1;
   });
   const longest = lk.stickers.filter((s) => s.note).sort((a, b) => b.note.length - a.note.length)[0];
@@ -446,13 +446,13 @@ test("スマホの幅でも横にはみ出さない", () => withPage("mobile", {
   // 広いパネル（音楽: Spotify とライブを並べる）も、狭い幅では縦に積んで収まる
   await openPanel(page, "audio");
   await page.waitForSelector("#panel .lives a.stub");
-  const panelOverflow = await page.evaluate(() => { const p = document.getElementById("panel"); return p.scrollWidth - p.clientWidth; });
+  const panelOverflow = await page.evaluate(() => { const p = document.getElementById("panel")!; return p.scrollWidth - p.clientWidth; });
   assert.ok(panelOverflow <= 0, `パネルが横に ${panelOverflow}px はみ出している`);
   // シール帳（広いパネル）も、狭い幅では 1 ページずつにして収まる
   await page.click("#panel-close");
   await page.waitForSelector("#panel[open]", { state: "detached" });
   await openPanel(page, "mug");
   assert.equal(await page.locator("#panel .book .pg").count(), 1);
-  const bookOverflow = await page.evaluate(() => { const p = document.getElementById("panel"); return p.scrollWidth - p.clientWidth; });
+  const bookOverflow = await page.evaluate(() => { const p = document.getElementById("panel")!; return p.scrollWidth - p.clientWidth; });
   assert.ok(bookOverflow <= 0, `シール帳が横に ${bookOverflow}px はみ出している`);
 }));

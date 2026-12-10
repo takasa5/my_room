@@ -37,7 +37,7 @@ function toJs(source, fileName) {
     reportDiagnostics: true,
     compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext, rewriteRelativeImportExtensions: true, verbatimModuleSyntax: true },
   });
-  if (diagnostics.length) throw new Error(`${fileName}: ${ts.flattenDiagnosticMessageText(diagnostics[0].messageText, "\n")}`);
+  if (diagnostics?.length) throw new Error(`${fileName}: ${ts.flattenDiagnosticMessageText(diagnostics[0].messageText, "\n")}`);
   return outputText;
 }
 
@@ -54,7 +54,7 @@ async function buildSite(outDir) {
   vm.runInNewContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), sandbox, { filename: "data.js" });
   const items = sandbox.window.ROOM_DATA.items;
 
-  const templates = [];
+  const templates: string[] = [];
   for (const v of VARIANTS) {
     const art = await Scene.prerender(items, v.cols);
     const media = v.media ? ` data-media="${v.media}"` : "";

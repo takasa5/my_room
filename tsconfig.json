@@ -14,8 +14,9 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "skipLibCheck": true,
-    // まずは推論で分かる誤りだけを見る。strict は型を書き足してから
-    "strict": false
+    // 引数の型を書き足すまでは、型のない引数（暗黙の any）だけ許す
+    "strict": true,
+    "noImplicitAny": false
   },
   "include": ["*.ts", "*.js", "scripts/**/*", "e2e/**/*", "tests/**/*", "types/*.d.ts", "eslint.config.mjs", "eslint-rules/*.mjs"]
 }
