@@ -2,7 +2,7 @@
 
 自己紹介ページ（Notion）への入口になる静的サイト。GitHub Pages で公開している。
 
-* `index.html`：画面と操作。`scene.js`：部屋を文字の点描で描く。`data.js`：小物と Notion ページの対応表
+* `index.html`：画面の骨組みと見た目。`app.js`：画面の操作（パネルの中身など）。`scene.js`：部屋を文字の点描で描く。`data.js`：小物と Notion ページの対応表
 * `fonts/`：JetBrains Mono（ラテン文字の可変フォント）と、そのライセンス（`OFL.txt`）。Google Fonts は使わず自前で配信する
 * `filmarks.js` は `scripts/fetch-filmarks.mjs` が作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `github.js` は `scripts/fetch-github.mjs` が作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない

@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: このリポジトリの E2E テスト（e2e/）を書く、直す、実行する、または E2E を足すべきか判断するときに使う。index.html・scene.js・data.js の変更や、新しい外部サービス（画像、API）を使い始めるときも、足すべきかをここで判断する。
+description: このリポジトリの E2E テスト（e2e/）を書く、直す、実行する、または E2E を足すべきか判断するときに使う。index.html・app.js・scene.js・data.js の変更や、新しい外部サービス（画像、API）を使い始めるときも、足すべきかをここで判断する。
 ---
 
 # E2E テスト
