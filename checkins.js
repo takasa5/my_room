@@ -2,8 +2,32 @@
 // days 日間のチェックインの数（count）と、そのうち写真を付けたもの（checkins。新しい順）
 window.CHECKINS = {
   "days": 7,
-  "count": 19,
+  "count": 21,
   "checkins": [
+    {
+      "date": "2026-12-09",
+      "venue": "新橋駅",
+      "category": "鉄道駅",
+      "place": "東京都",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_MrAYiHIS_yDJabk232zrIenOBokUIsPktzQXN59ux-E.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "venue": "新橋海鮮居酒屋 ひまり商店",
+      "category": "居酒屋",
+      "place": "東京都",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_zkULiReB-Rie_Bz32ieL8a7djhxy3X3T11Setnmfhfo.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
     {
       "date": "2026-12-07",
       "venue": "Sabasu",
