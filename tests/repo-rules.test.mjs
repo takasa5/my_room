@@ -37,7 +37,7 @@ test("auto-fix が試す取得コマンドは、update-data.yml の matrix と�
   const runs = new Set(matrix.map((m) => m.run));
   const used = [...autoFix.matchAll(/node scripts\/fetch-[\w-]+\.mjs[^)`|\n]*/g)].map(([cmd]) => cmd.trim().replace(/、$/, ""));
   assert.ok(used.length > 0, "auto-fix-update-data.yml から取得コマンドが読めない");
-  for (const cmd of used) assert.ok(runs.has(cmd), `auto-fix-update-data.yml の「${cmd}」が update-data.yml の matrix にない`);
+  for (const cmd of used) assert.ok(runs.has(cmd), `auto-fix-update-data.yml の「${cmd}」が update-data.yml の matrix にない（verify・diagnose の取得コマンドは matrix と引数まで揃える）`);
 });
 
 test("auto-fix の peek.mjs が繋ぐ先と、サンドボックスが通す先が同じ", () => {
@@ -45,11 +45,11 @@ test("auto-fix の peek.mjs が繋ぐ先と、サンドボックスが通す先�
   const hosts = read("scripts/auto-fix/peek.mjs").match(/const HOSTS = new Set\(\[(.*?)\]\)/)?.[1];
   const domains = autoFix.match(/"allowedDomains": \[(.*?)\]/)?.[1];
   assert.ok(hosts && domains, "HOSTS か allowedDomains が読めない");
-  assert.deepEqual(list(hosts), list(domains));
+  assert.deepEqual(list(hosts), list(domains), "scripts/auto-fix/peek.mjs の HOSTS と auto-fix-update-data.yml の allowedDomains を揃える（取得先を増やしたら両方に足す）");
 });
 
 test("フォントは自前で配信し、Google Fonts を読まない", () => {
   for (const file of FILES.filter((f) => /\.(html|js|css)$/.test(f))) {
-    assert.doesNotMatch(read(file), /fonts\.(googleapis|gstatic)\.com/, `${file} が Google Fonts を読んでいる`);
+    assert.doesNotMatch(read(file), /fonts\.(googleapis|gstatic)\.com/, `${file} が Google Fonts を読んでいる（フォントは fonts/ から自前で配信する）`);
   }
 });

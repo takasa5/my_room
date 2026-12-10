@@ -3,13 +3,13 @@
 自己紹介ページ（Notion）への入口になる静的サイト。GitHub Pages で公開している。
 
 * `index.html`：画面の骨組みと見た目。`app.js`：画面の操作（パネルの中身など）。`scene.js`：部屋を文字の点描で描く。`data.js`：小物と Notion ページの対応表
-* `fonts/`：JetBrains Mono（ラテン文字の可変フォント）と、そのライセンス（`OFL.txt`）。Google Fonts は使わず自前で配信する
+* `fonts/`：JetBrains Mono（ラテン文字の可変フォント）と、そのライセンス（`OFL.txt`）。自前で配信する
 * `filmarks.js` は `scripts/fetch-filmarks.mjs` が作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `github.js` は `scripts/fetch-github.mjs` が作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `diary.js` は `scripts/fetch-diary.mjs` が公開 Notion サイトの Paper Diary から作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
-* `sleep.js` は `scripts/fetch-sleep.mjs` が Google Health API（旧 Fitbit）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_HEALTH_REFRESH_TOKEN` を使う）。手で書き換えない。公開リポジトリなので、出すのは 1 晩につき入眠・起床・睡眠時間（5 分単位）だけにし、取った中身をログに出さない（`npm run lint` が止める）
+* `sleep.js` は `scripts/fetch-sleep.mjs` が Google Health API（旧 Fitbit）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `GOOGLE_CLIENT_ID`・`GOOGLE_CLIENT_SECRET`・`GOOGLE_HEALTH_REFRESH_TOKEN` を使う）。手で書き換えない。公開リポジトリなので、出すのは 1 晩につき入眠・起床・睡眠時間（5 分単位）だけにする
 * `lives.js` は `scripts/fetch-lives.mjs` が公開 Notion サイトの Lives（ライブ履歴）から作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
-* `checkins.js` は `scripts/fetch-checkins.mjs` が Foursquare の API（Swarm のチェックイン）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `FOURSQUARE_TOKEN`（期限のないアクセストークン）を使う）。手で書き換えない。窓のパネルに出す。公開リポジトリなので、出すのは直近 1 週間の写真付きチェックインの 日付・場所の名前・カテゴリ・市区町村・写真 だけにし（時刻・緯度経度・住所・一言・一緒にいた人は出さない）、取った中身をログに出さない（`npm run lint` が止める）。Secret の `CHECKINS_EXCLUDE_PLACES` に並べた市区町村（自宅の近くなど）でのチェックインは出さない（書き方は `scripts/checkins-exclude.mjs` の頭）。この Secret の中身は、コード・テスト・コミット・PR・ログのどこにも書かない
+* `checkins.js` は `scripts/fetch-checkins.mjs` が Foursquare の API（Swarm のチェックイン）から作る（`.github/workflows/update-data.yml` が毎日更新する。Secret の `FOURSQUARE_TOKEN`（期限のないアクセストークン）を使う）。手で書き換えない。窓のパネルに出す。公開リポジトリなので、出すのは直近 1 週間の写真付きチェックインの 日付・場所の名前・カテゴリ・市区町村・写真 だけにし（時刻・緯度経度・住所・一言・一緒にいた人は出さない）。Secret の `CHECKINS_EXCLUDE_PLACES` に並べた市区町村（自宅の近くなど）でのチェックインは出さない（書き方は `scripts/checkins-exclude.mjs` の頭）。この Secret の中身は、コード・テスト・コミット・PR・ログのどこにも書かない
 * `posts.js` は `scripts/fetch-posts.mjs` が公開 Notion サイトから作る（`.github/workflows/update-data.yml` が毎日更新する）。手で書き換えない
 * `likes.js`：マグカップのパネル（Likes / Dislikes のシール帳）の中身。Notion から取らず、手で書く。シールの `note`（詳細のメモの本文）・`credit` と Dislikes の `note` は、`md.js` が読む Markdown に似た書き方（段落・リスト・引用・リンク・太字・`likes/` の画像。書き方は `likes.js` の頭）で書く。`likes-layout.js`：シールの置き場所。ページを `?item=mug&edit` で開いてドラッグで並べ、「配置をコピー」で書き出したもので置き換える
 * `likes/`：シールの画像。写真は `scripts/make-sticker.py` で背景を抜く（向きを直し、位置情報などのメタデータを消す）。元の写真はコミットしない。人が写り込んでいないかは、できた画像を目で確かめる。絵は Fluent Emoji（MIT。`likes/fluent-emoji-LICENSE.txt`）。キャラクター・実在の人物・商品の写真は、権利者のガイドラインを確かめてから使い、要る権利表記は `credit` に書く
@@ -51,9 +51,8 @@ E2E を書く、直す、足すか判断するときは、`e2e` スキル（[.cl
 
 Claude はログや外部サイトの中身を読むので、プロンプトインジェクションを前提に組んである。
 
-* Claude が動く job（diagnose）は書き込める権限も Secret も持たない。Claude が動かすコマンドはサンドボックスに入れ、繋がる先を取得先のホスト（`scripts/auto-fix/peek.mjs` の `HOSTS` と、workflow の `sandbox.network.allowedDomains`）だけにしている。取得先を増やしたら両方に足す（ずれていると `npm test` が落ちる）
+* Claude が動く job（diagnose）は書き込める権限も Secret も持たない。Claude が動かすコマンドはサンドボックスに入れ、繋がる先を取得先のホスト（`scripts/auto-fix/peek.mjs` の `HOSTS` と、workflow の `sandbox.network.allowedDomains`）だけにしている
 * Claude の出力は差分と報告文だけ。差分は `scripts/auto-fix/apply-patch.sh` が `scripts/fetch-*.mjs` だけを変えているか確かめてから当て、別の job（verify・publish）が取得を試して PR を作る
-* verify の取得コマンドは `update-data.yml` の matrix と引数を揃える（ずれていると `npm test` が落ちる）
 
 ## GitHub Actions
 
