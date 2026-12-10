@@ -81,7 +81,7 @@ jobs:
 
       # 取れた中身の形が壊れていたら、ここで止める（前日のファイルのまま残る）
       - name: Check data
-        run: node scripts/check-data.js
+        run: node scripts/check-data.ts
 
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -113,7 +113,7 @@ jobs:
           path: .
 
       - name: Check data
-        run: node scripts/check-data.js
+        run: node scripts/check-data.ts
 
       - name: Commit if changed
         id: commit

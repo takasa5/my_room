@@ -1,6 +1,6 @@
 name: deploy
 
-# テスト（test.yml）が通ったら、公開するファイル（scripts/build-site.js の FILES）だけを GitHub Pages に置く。
+# テスト（test.yml）が通ったら、公開するファイル（scripts/build-site.ts の FILES）だけを GitHub Pages に置く。
 # リポジトリの設定で Pages の Source を「GitHub Actions」にしておく必要がある。
 on:
   push:
@@ -31,7 +31,9 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
-      - run: node scripts/build-site.js _site
+          cache: npm
+      - run: npm ci   # build-site.ts がページのスクリプトを .js にするのに typescript を使う
+      - run: node scripts/build-site.ts _site
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site

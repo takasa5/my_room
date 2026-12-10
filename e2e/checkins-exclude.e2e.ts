@@ -1,7 +1,7 @@
 // scripts/checkins-exclude.mjs（チェックインを市区町村で除外する判定）を Node で確かめる。ブラウザは使わない。
 // 本物の除外先はリポジトリに書かないので、ここでは架空の地名だけを使う
-const test = require("node:test");
-const assert = require("node:assert/strict");
+import test from "node:test";
+import assert from "node:assert/strict";
 
 const load = () => import("../scripts/checkins-exclude.mjs");
 const loc = (state, city, lines) => ({ cc: "JP", state, city, formattedAddress: lines });

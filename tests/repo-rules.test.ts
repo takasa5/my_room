@@ -2,10 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
+import { FILES, sourceOf } from "../scripts/build-site.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const { FILES } = createRequire(import.meta.url)("../scripts/build-site.js");
 
 const updateData = read(".github/workflows/update-data.yml");
 const autoFix = read(".github/workflows/auto-fix-update-data.yml");
@@ -25,11 +24,11 @@ test("scripts/fetch-*.mjs は、どれも update-data.yml で毎日動かす", (
   }
 });
 
-test("取得したファイルは、生成物の印が付き、公開物（build-site.js の FILES）に入っている", () => {
+test("取得したファイルは、生成物の印が付き、公開物（build-site.ts の FILES）に入っている", () => {
   for (const { file, run } of matrix) {
     const script = run.split(" ")[1];
     assert.equal(read(file).split("\n")[0], `// ${script} が生成。手で編集しない。`, `${file} の 1 行目`);
-    assert.ok(FILES.includes(file), `${file} が scripts/build-site.js の FILES にない`);
+    assert.ok(FILES.includes(file), `${file} が scripts/build-site.ts の FILES にない`);
   }
 });
 
@@ -50,6 +49,6 @@ test("auto-fix の peek.mjs が繋ぐ先と、サンドボックスが通す先�
 
 test("フォントは自前で配信し、Google Fonts を読まない", () => {
   for (const file of FILES.filter((f) => /\.(html|js|css)$/.test(f))) {
-    assert.doesNotMatch(read(file), /fonts\.(googleapis|gstatic)\.com/, `${file} が Google Fonts を読んでいる（フォントは fonts/ から自前で配信する）`);
+    assert.doesNotMatch(read(sourceOf(file)), /fonts\.(googleapis|gstatic)\.com/, `${file} が Google Fonts を読んでいる（フォントは fonts/ から自前で配信する）`);
   }
 });

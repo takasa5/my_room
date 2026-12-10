@@ -1,12 +1,12 @@
-// data.js の形が index.html と scene.js の期待どおりかを確かめる。
+// data.js の形が index.html と scene.ts の期待どおりかを確かめる。
 // ブラウザも外部への通信も使わない。リンク先が開けるかは見ない（Notion のリンクは scripts/check-links.mjs が見る）。
-//   node scripts/check-data.js
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-const MD = require("../md.js");
+//   node scripts/check-data.ts
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import * as MD from "../md.ts";
 
-const root = path.join(__dirname, "..");
+const root = path.join(import.meta.dirname, "..");
 const errors = [];
 const fail = (where, msg) => errors.push(`${where}: ${msg}`);
 
@@ -23,12 +23,12 @@ function checkKeys(where, obj, allowed) {
 }
 
 // data.js を偽の window の上で動かして ROOM_DATA を取り出す
-const sandbox = { window: {} };
+const sandbox = { window: {} as Record<string, any> };
 vm.runInNewContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), sandbox, { filename: "data.js" });
-const data = sandbox.window.ROOM_DATA;
+const data: { title?: unknown, items: Record<string, any> } = sandbox.window.ROOM_DATA;
 
-// scene.js で家具に付けている id（B / S / C / R の最後の引数の文字列）
-const sceneSrc = fs.readFileSync(path.join(root, "scene.js"), "utf8");
+// scene.ts で家具に付けている id（B / S / C / R の最後の引数の文字列）
+const sceneSrc = fs.readFileSync(path.join(root, "scene.ts"), "utf8");
 const sceneIds = new Set([...sceneSrc.matchAll(/\b[BSCR]\([^;]*?,\s*"([\w-]+)"\s*\)/g)].map((m) => m[1]));
 
 if (!isObj(data)) {
@@ -45,8 +45,8 @@ if (!isObj(data)) {
       if (!isObj(it)) { fail(w, "オブジェクトにする"); continue; }
       checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins", "swarm"]);
 
-      // 押しても反応しない家具にならないよう、scene.js に同じ id の家具があること
-      if (!sceneIds.has(id)) fail(w, `scene.js に id "${id}" の家具がない`);
+      // 押しても反応しない家具にならないよう、scene.ts に同じ id の家具があること
+      if (!sceneIds.has(id)) fail(w, `scene.ts に id "${id}" の家具がない`);
 
       if (!isText(it.title)) fail(`${w}.title`, "空でない文字列にする");
 
@@ -117,7 +117,7 @@ if (!isObj(data)) {
 function checkFilmarks() {
   const file = path.join(root, "filmarks.js");
   if (!fs.existsSync(file)) { fail("filmarks.js", "filmarks: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "filmarks.js" });
   const fm = sb.window.FILMARKS;
   if (!isObj(fm) || !Array.isArray(fm.works)) { fail("filmarks.js", "window.FILMARKS.works が配列になっていない"); return; }
@@ -135,7 +135,7 @@ function checkFilmarks() {
 function checkGithub() {
   const file = path.join(root, "github.js");
   if (!fs.existsSync(file)) { fail("github.js", "github: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "github.js" });
   const gh = sb.window.GITHUB;
   if (!isObj(gh)) { fail("github.js", "window.GITHUB がオブジェクトになっていない"); return; }
@@ -160,7 +160,7 @@ function checkGithub() {
 function checkLives() {
   const file = path.join(root, "lives.js");
   if (!fs.existsSync(file)) { fail("lives.js", "lives: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "lives.js" });
   const li = sb.window.LIVES;
   if (!isObj(li)) { fail("lives.js", "window.LIVES がオブジェクトになっていない"); return; }
@@ -201,7 +201,7 @@ function checkLives() {
 function checkPosts() {
   const file = path.join(root, "posts.js");
   if (!fs.existsSync(file)) { fail("posts.js", "posts: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "posts.js" });
   const po = sb.window.POSTS;
   if (!isObj(po) || !Array.isArray(po.posts)) { fail("posts.js", "window.POSTS.posts が配列になっていない"); return; }
@@ -220,7 +220,7 @@ function checkPosts() {
 function checkDiary() {
   const file = path.join(root, "diary.js");
   if (!fs.existsSync(file)) { fail("diary.js", "diary: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "diary.js" });
   const di = sb.window.DIARY;
   if (!isObj(di) || !Array.isArray(di.pages)) { fail("diary.js", "window.DIARY.pages が配列になっていない"); return; }
@@ -243,7 +243,7 @@ function checkDiary() {
 function checkCheckins() {
   const file = path.join(root, "checkins.js");
   if (!fs.existsSync(file)) { fail("checkins.js", "checkins: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "checkins.js" });
   const ci = sb.window.CHECKINS;
   if (!isObj(ci)) { fail("checkins.js", "window.CHECKINS がオブジェクトになっていない"); return; }
@@ -276,7 +276,7 @@ function checkCheckins() {
 function checkSleep() {
   const file = path.join(root, "sleep.js");
   if (!fs.existsSync(file)) { fail("sleep.js", "sleep: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "sleep.js" });
   const sl = sb.window.SLEEP;
   if (!isObj(sl)) { fail("sleep.js", "window.SLEEP がオブジェクトになっていない"); return; }
@@ -298,7 +298,7 @@ function checkSleep() {
   if (!sl.nights.some((n) => n !== null)) fail("SLEEP.nights", "記録が 1 晩もない");
 }
 
-// likes.js の note・credit は md.js の書き方で書く。index.html はリンクを http(s) のものだけ、画像を likes/ のものだけ出すので、
+// likes.js の note・credit は md.ts の書き方で書く。index.html はリンクを http(s) のものだけ、画像を likes/ のものだけ出すので、
 // それ以外はここで止める。画像は写真のシールの下に並べるので、本文（stickers の note）でだけ使える
 function checkMd(where, src, used, imagesOk) {
   const { links, images } = MD.refs(MD.parse(src));
@@ -316,11 +316,11 @@ function checkMd(where, src, used, imagesOk) {
 }
 
 // likes.js は手で書く。index.html は image を likes/ から読み、shape でシールの形を決める。
-// likes-layout.js は並べ替え（?item=mug&edit）が書き出す置き場所。どちらも公開物（scripts/build-site.js）に入る
+// likes-layout.js は並べ替え（?item=mug&edit）が書き出す置き場所。どちらも公開物（scripts/build-site.ts）に入る
 function checkLikes() {
   const file = path.join(root, "likes.js");
   if (!fs.existsSync(file)) { fail("likes.js", "likes: true の項目があるのにファイルがない"); return; }
-  const sb = { window: {} };
+  const sb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sb, { filename: "likes.js" });
   const lk = sb.window.LIKES;
   if (!isObj(lk)) { fail("likes.js", "window.LIKES がオブジェクトになっていない"); return; }
@@ -361,9 +361,9 @@ function checkLikes() {
 
   const lfile = path.join(root, "likes-layout.js");
   if (!fs.existsSync(lfile)) { fail("likes-layout.js", "ファイルがない（置き場所がなくても {} で置く）"); return; }
-  const lsb = { window: {} };
+  const lsb = { window: {} as Record<string, any> };
   vm.runInNewContext(fs.readFileSync(lfile, "utf8"), lsb, { filename: "likes-layout.js" });
-  const lay = lsb.window.LIKES_LAYOUT;
+  const lay: Record<string, any> = lsb.window.LIKES_LAYOUT;
   if (!isObj(lay)) { fail("likes-layout.js", "window.LIKES_LAYOUT がオブジェクトになっていない"); return; }
   const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
   for (const [name, v] of Object.entries(lay)) {

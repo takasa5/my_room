@@ -1,15 +1,17 @@
-// 画面と操作。index.html が defer で読む（上に並べた data.js などの defer の script を読み終えてから動く）
-// DOMContentLoaded は defer の script を全部動かしたあとに来る
+// 画面と操作。index.html が type="module" で読む（モジュールは defer と同じく、上に並べた data.js などを読み終えてから動く）
+import * as Scene from "./scene.ts";
+import * as MD from "./md.ts";
+
+// DOMContentLoaded は defer の script とモジュールを全部動かしたあとに来る
 document.addEventListener("DOMContentLoaded", async function () {
   const data = window.ROOM_DATA;
-  const items = data.items;
+  const items: Record<string, any> = data.items;
   const pre = document.getElementById("room");
-  const panel = /** @type {HTMLDialogElement} */ (document.getElementById("panel"));
-  /** イベントが起きた要素から selector に合う一番近い要素を探す（要素でないところで起きたときは null）
-   * @param {Event} e @param {string} selector @returns {HTMLElement | null} */
-  const closestOf = (e, selector) => (e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(selector)) : null);
+  const panel = (document.getElementById("panel") as HTMLDialogElement);
+  // イベントが起きた要素から selector に合う一番近い要素を探す（要素でないところで起きたときは null）
+  const closestOf = (e: Event, selector: string): HTMLElement | null => (e.target instanceof Element ? (e.target.closest(selector) as HTMLElement | null) : null);
 
-  // 文字変換のスタイル（scene.js の STYLES。?style=B のように切り替え可）
+  // 文字変換のスタイル（scene.ts の STYLES。?style=B のように切り替え可）
   const STYLE_KEY = new URLSearchParams(location.search).get("style") || Scene.DEFAULT_STYLE;
   const STYLE = Scene.STYLES[STYLE_KEY] || Scene.STYLES[Scene.DEFAULT_STYLE];
   // ビルドで描いておいた絵が入っていればそれを使う（入れたのは #room のすぐ後の script）。
@@ -38,10 +40,10 @@ document.addEventListener("DOMContentLoaded", async function () {
   const rowHTML = (sc, y) => Scene.rowHTML(sc, y, items);
 
   // 小物ごとの <span> 一覧（描き終わってから作る）
-  let spansById = {};
+  let spansById: Record<string, HTMLElement[]> = {};
   function indexSpans() {
     spansById = {};
-    for (const el of /** @type {NodeListOf<HTMLElement>} */ (pre.querySelectorAll("span[data-id]"))) (spansById[el.dataset.id] ||= []).push(el);
+    for (const el of (pre.querySelectorAll("span[data-id]") as NodeListOf<HTMLElement>)) (spansById[el.dataset.id] ||= []).push(el);
   }
   const spansOf = (id) => spansById[id] || [];
 
@@ -97,7 +99,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   const trackLink = (e) => {
     const a = closestOf(e, "a[href]");
     if (!a || (e.type === "auxclick" && e.button !== 1)) return;
-    const url = new URL(/** @type {HTMLAnchorElement} */ (a).href, location.href);
+    const url = new URL((a as HTMLAnchorElement).href, location.href);
     if (url.origin === location.origin) return;
     track({ path: url.href, title: a.textContent.trim() || a.getAttribute("aria-label") || url.hostname, event: true });
   };
@@ -335,7 +337,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       fig.innerHTML = `<button type="button" class="shot"><img alt=""></button><figcaption>
         <span class="date">${c.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
         <span class="venue"></span><span class="what"></span></figcaption>`;
-      const shot = /** @type {HTMLElement} */ (fig.querySelector(".shot")), img = shot.querySelector("img");
+      const shot = (fig.querySelector(".shot") as HTMLElement), img = shot.querySelector("img");
       fig.querySelector(".venue").textContent = c.venue;
       fig.querySelector(".what").textContent = [c.category, c.place].filter(Boolean).join(" · ");
       let n = 0;
@@ -372,7 +374,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   // 名前から決まる 0〜1 の数（開くたびに置き場所や傾きが変わらないように）
   const hash01 = (s, k) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
   function likesLayout(stickers, saved) {
-    const at = {};
+    const at: Record<string, any> = {};
     for (const s of stickers) {
       const v = saved[s.name];
       if (v) at[s.name] = { p: v[0], x: v[1], y: v[2], w: v[3], r: v[4], z: v[5] };
@@ -395,9 +397,9 @@ document.addEventListener("DOMContentLoaded", async function () {
     return { at, pages };
   }
 
-  // likes.js の note・credit（md.js が読んだ木）を要素にする。リンクは http(s) だけ、画像は likes/ のものだけ出す
+  // likes.js の note・credit（md.ts が読んだ木）を要素にする。リンクは http(s) だけ、画像は likes/ のものだけ出す
   function mdEls(blocks) {
-    const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+    const el = (tag, cls?) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
     const inl = (c) => c.map((n) => {
       if (typeof n === "string") return document.createTextNode(n);
       if (n.type === "br") return el("br");
@@ -443,8 +445,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       <div class="book-head"><span></span><button type="button" class="to-dis"></button></div>
       <div class="sheets"></div><div class="note" hidden></div>
       <div class="diary-nav"><button type="button" aria-label="前のページ">&lt; 前</button><span aria-live="polite"></span><button type="button" aria-label="次のページ">次 &gt;</button></div>`;
-    const sheets = /** @type {HTMLElement} */ (book.querySelector(".sheets")), note = /** @type {HTMLElement} */ (book.querySelector(".note"));
-    const [prev, next] = /** @type {NodeListOf<HTMLButtonElement>} */ (book.querySelectorAll(".diary-nav button")), where = book.querySelector(".diary-nav span");
+    const sheets = (book.querySelector(".sheets") as HTMLElement), note = (book.querySelector(".note") as HTMLElement);
+    const [prev, next] = (book.querySelectorAll(".diary-nav button") as NodeListOf<HTMLButtonElement>), where = book.querySelector(".diary-nav span");
     const head = book.querySelector(".book-head span"), toDis = book.querySelector(".to-dis");
 
     function stickerEl(s) {
@@ -525,7 +527,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       const v = at[name], s = byName[name];
       if (Math.floor(v.p / per()) !== cur) show(Math.floor(v.p / per()));
       book.querySelectorAll(".st.on").forEach((e) => e.classList.remove("on"));
-      const el = /** @type {HTMLElement} */ (sheets.querySelector(`.st[data-name="${CSS.escape(name)}"]`));
+      const el = (sheets.querySelector(`.st[data-name="${CSS.escape(name)}"]`) as HTMLElement);
       el.classList.add("on"); book.classList.add("focusing"); focused = name;
       // ページをめくると押していたシールが消え、フォーカスがパネルの外に出て ← → が効かなくなるので、送った先のシールに移す
       if (!panel.contains(document.activeElement)) el.focus({ preventScroll: true });
@@ -572,7 +574,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (b.classList.contains("x")) return unfocus();
       step(Number(b.dataset.d));
       // フォーカスは外れたボタンと一緒に消えるので、作り直した同じボタンに移す（← → と Esc が効くままにする）
-      /** @type {HTMLElement} */ (note.querySelector(`button[data-d="${b.dataset.d}"]`)).focus();
+      (note.querySelector(`button[data-d="${b.dataset.d}"]`) as HTMLElement).focus();
     });
     book.addEventListener("click", (e) => {
       if (editing) return;
@@ -624,7 +626,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   // 並べ替え（?item=mug&edit）。ドラッグで移動（見開きの左右をまたいでもよい）、ホイールで大きさ、Shift+ホイールで傾き。
   // ほかの見開きへは「< 前」「次 >」に落として移す（置き場所の x・y はそのまま）。最後の見開きで「次 >」に落とすとページが増える。
   // 触ったシールが一番上に重なる。「配置をコピー」で likes-layout.js の中身を書き出す（下の欄にも出すので、そこからコピーしてもよい）
-  function editLikes(book, sheets, at, stickers, vars, moveTo) {
+  function editLikes(book, sheets, at: Record<string, any>, stickers, vars, moveTo) {
     const bar = document.createElement("div");
     bar.className = "editbar";
     bar.innerHTML = `<span>EDIT · drag = 移動 · 前 / 次 に落とす = 別の見開きへ · wheel = 大きさ · shift+wheel = 傾き</span><button type="button">配置をコピー</button><textarea readonly hidden aria-label="likes-layout.js"></textarea>`;
@@ -815,7 +817,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   }
 
   // ブクログの本棚を読む。API に CORS ヘッダーがないので fetch ではなく JSONP で読む。
-  const booklogCache = {};
+  const booklogCache: Record<string, any> = {};
   function loadBooklog({ user, count, status = 0 }) {
     const key = user + "/" + count + "/" + status;
     return booklogCache[key] || (booklogCache[key] = new Promise((resolve, reject) => {
@@ -842,7 +844,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   // パネルに出す画像（Spotify）。開く前に読んでおき、開いたときはその <img> をそのまま使う。
   // 古くなったら（IMAGE_TTL 超え）読み直す。失敗した画像は捨てて、次に開いたとき取り直す。
   const IMAGE_TTL = 5 * 60 * 1000;
-  const imageCache = {};   // url -> { img, at, failed }
+  const imageCache: Record<string, any> = {};   // url -> { img, at, failed }
   function imageFor(url, size) {
     const hit = imageCache[url];
     if (hit && !hit.failed && Date.now() - hit.at < IMAGE_TTL) return hit.img;
@@ -900,9 +902,9 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   { const id = itemInURL(); if (id) open(id, { fromHistory: true }); }   // ?item=<id> で来たら、そのパネルを開いて始める
   panel.addEventListener("click", (e) => { if (e.target === panel) panel.close(); });
   panel.addEventListener("keydown", (e) => {        // 日記帳は ← → でもめくれる。シール帳は ← → でページかシールを送り、Esc でまず詳細を閉じる
-    const book = /** @type {HTMLElement | null} */ (panel.querySelector(".book"));
+    const book = (panel.querySelector(".book") as HTMLElement | null);
     if (book && book.key(e)) { e.preventDefault(); return; }
-    const diary = /** @type {HTMLElement | null} */ (panel.querySelector(".diary"));
+    const diary = (panel.querySelector(".diary") as HTMLElement | null);
     if (!diary || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault(); diary.turn(e.key === "ArrowLeft" ? -1 : 1);
   });
@@ -926,7 +928,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     const inner = `<pre class="crop" aria-hidden="true"></pre><h3></h3>`;
     if (it.links && it.links.length && !hasPanelContent(it)) {
       li.innerHTML = `<a class="card" target="_blank" rel="noopener">${inner}</a>`;
-      /** @type {HTMLAnchorElement} */ (li.querySelector("a.card")).href = it.links[0].url;
+      (li.querySelector("a.card") as HTMLAnchorElement).href = it.links[0].url;
     } else {
       li.innerHTML = `<button type="button" class="card">${inner}</button>`;
       li.querySelector("button.card").addEventListener("click", () => open(id));
@@ -978,8 +980,8 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   pre.dataset.ready = "1";             // 描き終わり（確認用の目印）
 
   // スクロールして見えてきたカードから順に、寄りの AA を入れてふわっと出す
-  /** @type {Promise<unknown>} */
-  let queue = Promise.resolve();
+  
+  let queue: Promise<unknown> = Promise.resolve();
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
