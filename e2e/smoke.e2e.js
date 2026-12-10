@@ -51,7 +51,7 @@ before(async () => {
     fs.createReadStream(file).pipe(res);
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  base = `http://127.0.0.1:${server.address().port}/`;
+  base = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}/`;
   browser = await chromium.launch();
 });
 
@@ -202,7 +202,7 @@ test("日記帳を押すと一番新しい見開きが出て、前後にめく�
   assert.ok(Math.abs(await box() - first) < 1, "めくると見開きの高さが変わる");
   for (let n = last; n > 0; n--) await page.keyboard.press("ArrowLeft");
   // 写真が読めたあとも（失敗して空の紙にならずに）残っていること
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .spread img")].every((im) => im.complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .spread img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
   assert.equal(await panel.locator(".spread img").count(), 2);
 }));
 
@@ -211,7 +211,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   const panel = await openPanel(page, "mug");
   const book = panel.locator(".book");
   // 自前で配信する画像が読めている（公開物に likes/ が入っている）
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => im.complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .st img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
   assert.ok(await book.locator(".st img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "シールの画像が読めていない");
 
   // めくっていくと、すべてのシールが 1 回ずつ出る。最後までめくっても Dislikes は出ない
@@ -278,7 +278,7 @@ test("マグカップを押すとシール帳が出て、シールを押すと�
   const pictured = lk.stickers.find((s) => s.note && /^!\[/m.test(s.note));
   assert.ok(pictured, "本文に画像を置いたシールがない（テストの前提）");
   await goTo(pictured.name);
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => im.complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .book .note .body img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
   assert.ok(await book.locator(".note .body img").evaluateAll((ims) => ims.length > 0 && ims.every((im) => im.naturalWidth > 1)), "本文の画像が読めていない");
   assert.ok(await fits(), "本文の画像が読めたあと、詳細のメモがシール帳の上下にはみ出している");
   await page.keyboard.press("Escape");
@@ -295,7 +295,7 @@ test("パソコンを押すと GitHub の草とリポジトリのカードが出
   assert.equal(await panel.locator(".grass i").count(), gh.levels.length);
   assert.equal(await panel.locator("a.grass-note").getAttribute("href"), gh.url);
   // 画像が読めたあとも（失敗して消えずに）全部残っていること
-  await page.waitForFunction(() => [...document.querySelectorAll("#panel .repos img")].every((im) => im.complete));
+  await page.waitForFunction(() => [...document.querySelectorAll("#panel .repos img")].every((im) => /** @type {HTMLImageElement} */ (im).complete));
   assert.deepEqual(
     await panel.locator(".repos a.image-link").evaluateAll((as) => as.map((a) => a.href)),
     gh.repos.map((r) => r.url)
@@ -389,7 +389,7 @@ test("窓を押すと写真付きのチェックインのカードが出て、�
   assert.equal(await panel.locator(".visit").first().locator(".what").textContent(), `${ci[0].category} · ${ci[0].place}`);
   // 写真が何枚もあるものだけ、押すと次の写真へ（最後の次は最初）
   const first = panel.locator(".visit .shot").first(), img = first.locator("img");
-  await page.waitForFunction(() => document.querySelector("#panel .visit img").complete);
+  await page.waitForFunction(() => /** @type {HTMLImageElement} */ (document.querySelector("#panel .visit img")).complete);
   assert.equal(await img.getAttribute("src"), ci[0].photos[0].url);
   assert.equal(await first.locator(".count").textContent(), "1 / 3");
   for (const n of [1, 2, 0]) {

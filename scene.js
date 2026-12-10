@@ -31,6 +31,7 @@
 
   // 日記帳のコラージュ。見開きの左右のページ（ワールド座標の x 範囲）と、真ん中のリングの列。
   // 切り抜きは [u0, u1, v0, v1, 柄]。u はそのページの左→右、v は手前→奥（ページの下→上）
+  /** @type {{ z0: number, z1: number, ringX: number, rings: number, pages: { x0: number, x1: number, pieces: [number, number, number, number, string][] }[] }} */
   const SCRAP = {
     z0: 0.05, z1: 0.32, ringX: -0.105, rings: 10,
     pages: [
@@ -121,6 +122,7 @@
         const red = [0.72, 0.14, 0.12], wall = [0.86, 0.8, 0.62], green = [0.45, 0.62, 0.32], light = [0.9, 0.93, 0.85];
         if (v < 0.44 && (u < 0.33 || u > 0.68)) return red;                           // 手前の座席の背
         if (v > 0.44 && v < 0.58 && u > 0.6 && u < 0.79 && v > 0.5) return red;          // 奥の座席
+        /** @type {[number, number, number[]][]} */
         const heads = [[0.13, 0.505, [0.85, 0.3, 0.2]], [0.29, 0.5, [0.92, 0.75, 0.68]], [0.71, 0.5, [0.2, 0.2, 0.22]], [0.85, 0.495, [0.95, 0.9, 0.55]]];
         for (const [hx, hy, shirt] of heads) {
           if (circ(hx, hy, 0.032)) return v > hy - 0.005 && Math.abs(u - hx) < 0.03 && v < hy + 0.02 ? [0.12, 0.09, 0.08] : [0.84, 0.66, 0.54];
@@ -312,7 +314,7 @@
   }
   B(-0.64, TOP, 0.5, -0.63, TOP + 0.16, 0.7, darkMetal, "books");
   // 平積み
-  [[0.06, [0.2, 0.3, 0.45]], [0.05, [0.78, 0.68, 0.48]], [0.04, [0.55, 0.2, 0.18]]].reduce((y, [h, c], i) => {
+  /** @type {[number, number[]][]} */ ([[0.06, [0.2, 0.3, 0.45]], [0.05, [0.78, 0.68, 0.48]], [0.04, [0.55, 0.2, 0.18]]]).reduce((y, [h, c], i) => {
     B(-0.95 + i * 0.01, y, 0.28 - i * 0.012, -0.72 - i * 0.01, y + h * 0.5, 0.46 - i * 0.008, M(c), "books");
     return y + h * 0.5;
   }, TOP);
@@ -477,6 +479,7 @@
     slab.ax = ax;
     return tn > EPS ? tn : tf;
   }
+  slab.ax = 0;   // 最後に当たった面の軸（0: x, 1: y, 2: z）。slab が書き、hitObj が読む
 
   function hitObj(o, ox, oy, oz, dx, dy, dz, ix, iy, iz, tmax, out) {
     if (o.k === 0) {

@@ -21,7 +21,7 @@ async function fetchCheckins() {
   const token = process.env.FOURSQUARE_TOKEN;
   if (!token) throw new Error("FOURSQUARE_TOKEN がない");
   const url = new URL(`${API}/users/self/checkins`);
-  url.search = new URLSearchParams({ oauth_token: token, v: VERSION, limit: "250", afterTimestamp: String(after) });
+  url.search = new URLSearchParams({ oauth_token: token, v: VERSION, limit: "250", afterTimestamp: String(after) }).toString();
   const res = await fetch(url, { headers: { "User-Agent": "my_room" } });
   // エラーの中身（meta.errorType）だけを出す。URL にはトークンが入るので出さない
   if (!res.ok) throw new Error(`Foursquare: HTTP ${res.status} ${(await res.json().catch(() => ({}))).meta?.errorType ?? ""}`.trim());

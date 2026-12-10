@@ -23,6 +23,23 @@ jobs:
           node-version: 24
       - run: node scripts/check-data.js
 
+  # CLAUDE.md の約束のうち機械で確かめられるもの（取った中身をログに出さない、A を変えたら B も揃える）と、型。
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
   # index.html を Chromium で開いて、部屋が描けて小物を押すとパネルが開くかを確かめる。
   # 外部への通信は全部差し替えるので、外部サイトの状態には左右されない。
   e2e:

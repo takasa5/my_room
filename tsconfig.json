@@ -1,0 +1,17 @@
+{
+  // JavaScript のまま、JSDoc と推論で型を確かめる（npm run typecheck）。ビルドはしない
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // まずは推論で分かる誤りだけを見る。strict は JSDoc を書き足してから
+    "strict": false
+  },
+  "include": ["*.js", "scripts/**/*.js", "scripts/**/*.mjs", "e2e/**/*.js", "types/*.d.ts", "eslint.config.mjs", "eslint-rules/*.mjs"]
+}
