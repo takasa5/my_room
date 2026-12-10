@@ -4,9 +4,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as MD from "../md.ts";
+import type { Inline } from "../md.ts";
 
-const p = (...c) => ({ type: "p", c });
-const br = { type: "br" };
+const p = (...c: Inline[]) => ({ type: "p", c });
+const br = { type: "br" } as const;
 
 test("md: 段落は空行で分かれ、段落の中の改行はそのまま改行になる", () => {
   assert.deepEqual(MD.parse("一行目\n二行目\n\n次の段落"), [p("一行目", br, "二行目"), p("次の段落")]);

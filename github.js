@@ -1,4 +1,4 @@
-// scripts/fetch-github.mjs が生成。手で編集しない。
+// scripts/fetch/github.ts が生成。手で編集しない。
 window.GITHUB = {
   "user": "takasa5",
   "url": "https://github.com/takasa5",

@@ -6,7 +6,7 @@ import * as MD from "./md.ts";
 document.addEventListener("DOMContentLoaded", async function () {
   const data = window.ROOM_DATA;
   const items: Record<string, any> = data.items;
-  const pre = document.getElementById("room");
+  const pre = document.getElementById("room")!;
   const panel = (document.getElementById("panel") as HTMLDialogElement);
   // イベントが起きた要素から selector に合う一番近い要素を探す（要素でないところで起きたときは null）
   const closestOf = (e: Event, selector: string): HTMLElement | null => (e.target instanceof Element ? (e.target.closest(selector) as HTMLElement | null) : null);
@@ -21,12 +21,12 @@ document.addEventListener("DOMContentLoaded", async function () {
   const ROWS = Scene.rowsFor(COLS);
   const CELL_ASPECT = Scene.CELL_ASPECT;
   if (!prebuilt) {
-    pre.style.setProperty("--cols", COLS);
+    pre.style.setProperty("--cols", String(COLS));
     pre.style.setProperty("--rows", String(ROWS));
     pre.style.setProperty("--cell", String(CELL_ASPECT));
   }
 
-  let hot = null;
+  let hot: string | null = null;
 
   // ---- 文字サイズ: 大きさは CSS が --advance（1 文字の幅 / font-size）から決める。フォントを読んだら実測で入れ直す ----
   function measure() {
@@ -37,15 +37,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     document.documentElement.style.setProperty("--advance", String(probe.getBoundingClientRect().width / 100 / 100));
     probe.remove();
   }
-  const rowHTML = (sc, y) => Scene.rowHTML(sc, y, items);
+  const rowHTML = (sc: Json, y: Json) => Scene.rowHTML(sc, y, items);
 
   // 小物ごとの <span> 一覧（描き終わってから作る）
   let spansById: Record<string, HTMLElement[]> = {};
   function indexSpans() {
     spansById = {};
-    for (const el of (pre.querySelectorAll("span[data-id]") as NodeListOf<HTMLElement>)) (spansById[el.dataset.id] ||= []).push(el);
+    for (const el of (pre.querySelectorAll("span[data-id]") as NodeListOf<HTMLElement>)) (spansById[el.dataset.id!] ||= []).push(el);
   }
-  const spansOf = (id) => spansById[id] || [];
+  const spansOf = (id: string) => spansById[id] || [];
 
   // 押したときの揺れ。Web Animations で transform だけを動かす（レイアウトを触らない）
   const PUSH = [
@@ -56,13 +56,13 @@ document.addEventListener("DOMContentLoaded", async function () {
   ];
   // 揺れ始めてからパネルを開くまでの待ち時間（ms）。0 で揺れと同時
   const PANEL_DELAY = 0;
-  function pushAnim(id) {
+  function pushAnim(id: string) {
     for (const el of spansOf(id)) el.animate(PUSH, { duration: 320, easing: "ease-out" });
   }
 
   // ---- 操作 ---------------------------------------------------------
 
-  function setHot(id) {
+  function setHot(id: string | null) {
     if (hot === id) return;
     if (hot) spansOf(hot).forEach((el) => el.classList.remove("hot"));
     hot = id;
@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   // 開くと履歴を 1 つ積むので、ブラウザの戻るで閉じ、進むでまた開く。URL を共有すればそのパネルが開いた状態で始まる
   const ITEM_PARAM = "item";
   const itemInURL = () => { const id = new URLSearchParams(location.search).get(ITEM_PARAM); return id && Object.hasOwn(items, id) ? id : null; };
-  function urlWith(id) {
+  function urlWith(id: string | null) {
     const u = new URL(location.href);
     if (id) u.searchParams.set(ITEM_PARAM, id); else u.searchParams.delete(ITEM_PARAM);
     return u.pathname + u.search + u.hash;
@@ -94,9 +94,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // ---- 計測（GoatCounter） --------------------------------------------------
   // count.js は async で、読めないこともある（ブロッカー、通信の失敗）。そのときは数えずに何もしない
-  const track = (vars) => { const gc = window.goatcounter; if (gc && typeof gc.count === "function") gc.count(vars); };
+  const track = (vars: Json) => { const gc = window.goatcounter; if (gc && typeof gc.count === "function") gc.count(vars); };
   // 外へのリンク（Notion など）を押したら、行き先の URL をイベントとして数える。中クリックで開いたときも
-  const trackLink = (e) => {
+  const trackLink = (e: MouseEvent) => {
     const a = closestOf(e, "a[href]");
     if (!a || (e.type === "auxclick" && e.button !== 1)) return;
     const url = new URL((a as HTMLAnchorElement).href, location.href);
@@ -106,20 +106,20 @@ document.addEventListener("DOMContentLoaded", async function () {
   document.addEventListener("click", trackLink);
   document.addEventListener("auxclick", trackLink);
 
-  function open(id, { fromHistory = false } = {}) {
+  function open(id: string, { fromHistory = false } = {}) {
     const it = items[id];
     // 押して開いたときは ?item=<id> の閲覧として数える（URL から来たときは読み込みで数えているので、戻る・進むは数えない）
     if (!fromHistory) track({ path: urlWith(id), title: it.title });
     if (!fromHistory && itemInURL() !== id) history.pushState({ panel: id }, "", urlWith(id));
     pushAnim(id);
     setTimeout(() => {
-      document.getElementById("panel-title").textContent = it.title;
-      document.getElementById("panel-links").replaceChildren(...(it.links || []).map((l) => {
+      document.getElementById("panel-title")!.textContent = it.title;
+      document.getElementById("panel-links")!.replaceChildren(...(it.links || []).map((l: Json) => {
         const li = document.createElement("li"), a = document.createElement("a");
         a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = l.label;
         li.append(a); return li;
       }));
-      const extra = document.getElementById("panel-extra");
+      const extra = document.getElementById("panel-extra")!;
       extra.replaceChildren();
       const di = it.diary && window.DIARY;        // diary.js が無い・空なら何も出さない
       const li = it.lives && window.LIVES;        // lives.js が無い・空なら何も出さない
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", async function () {
           const ph = document.createElement("div"); ph.className = "ph"; return ph;
         }));
         extra.append(box);                   // 届く前に別のパネルへ移ったら box ごと捨てられる
-        loadBooklog(it.booklog).then((books) => books.length ? box.replaceChildren(...books.map((b) => {
+        loadBooklog(it.booklog).then((books: Json) => books.length ? box.replaceChildren(...books.map((b: Json) => {
           const a = document.createElement("a"), img = document.createElement("img");
           a.href = b.url; a.target = "_blank"; a.rel = "noopener";
           a.className = "image-link"; a.title = b.title;
@@ -165,7 +165,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (fm && fm.works.length) {
         const box = document.createElement("div");
         box.className = "covers";
-        box.replaceChildren(...fm.works.map((w) => {
+        box.replaceChildren(...fm.works.map((w: Json) => {
           const a = document.createElement("a"), img = document.createElement("img");
           a.href = w.url; a.target = "_blank"; a.rel = "noopener";
           a.className = "image-link"; a.title = w.title + (w.rating ? "  ★" + w.rating : "");
@@ -183,10 +183,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         const ul = document.createElement("ul");
         ul.className = "posts";
         ul.setAttribute("aria-label", "新しい投稿");
-        ul.replaceChildren(...po.posts.map((p) => {
+        ul.replaceChildren(...po.posts.map((p: Json) => {
           const li = document.createElement("li"), a = document.createElement("a"), meta = document.createElement("span");
           a.href = p.url; a.target = "_blank"; a.rel = "noopener";
-          meta.className = "meta"; meta.textContent = [p.date.replaceAll("-", "."), ...p.tags.map((t) => "#" + t)].join("  ");
+          meta.className = "meta"; meta.textContent = [p.date.replaceAll("-", "."), ...p.tags.map((t: Json) => "#" + t)].join("  ");
           a.append(meta, p.title);
           li.append(a); return li;
         }));
@@ -198,12 +198,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // 日記帳: 古い順に 1・2 枚目、3・4 枚目…を見開きで並べ、前後へめくる。最初は一番新しい見開きを開く。
   // 写真は今の見開きと前後の見開きの分だけ読む（全部を一度には読まない）
-  let diarySpread = null;                    // 今開いている見開きの番号（パネルを閉じても覚えておく）
-  function diaryPart(di) {
+  let diarySpread: number | null = null;                    // 今開いている見開きの番号（パネルを閉じても覚えておく）
+  function diaryPart(di: Json) {
     const pages = di.pages, last = Math.ceil(pages.length / 2) - 1;
     // めくってもパネルの高さが変わらないよう、全ページの縦横比（高さ÷幅）の平均を、どの写真の枠にも使う。
     // 写真ごとの差は数 % なので、枠に合わせて少し伸び縮みさせても目立たない
-    const ratio = pages.reduce((sum, p) => sum + p.ratio, 0) / pages.length;
+    const ratio = pages.reduce((sum: number, p: Json) => sum + p.ratio, 0) / pages.length;
     if (diarySpread === null || diarySpread > last) diarySpread = last;
     const box = document.createElement("div"), spread = document.createElement("div"), nav = document.createElement("div");
     box.className = "diary"; spread.className = "spread"; nav.className = "diary-nav";
@@ -215,7 +215,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     nav.append(prev, where, next);
     box.append(spread, nav);
 
-    const leaf = (p, ratio) => {
+    const leaf = (p: Json, ratio: number) => {
       if (!p) { const blank = document.createElement("span"); blank.className = "leaf"; return blank; }
       const a = document.createElement("a"), img = document.createElement("img"), cap = document.createElement("span");
       a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.className = "leaf"; a.title = p.title;
@@ -228,8 +228,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       });
       a.append(img, cap); return a;
     };
-    const preload = (n) => [pages[n * 2], pages[n * 2 + 1]].forEach((p) => { if (p) new Image().src = p.image; });
-    function show(n) {
+    const preload = (n: number) => [pages[n * 2], pages[n * 2 + 1]].forEach((p) => { if (p) new Image().src = p.image; });
+    function show(n: number) {
       diarySpread = n;
       spread.replaceChildren(leaf(pages[n * 2], ratio), leaf(pages[n * 2 + 1], ratio));
       prev.disabled = n <= 0; next.disabled = n >= last;
@@ -237,41 +237,41 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (n > 0) preload(n - 1);
       if (n < last) preload(n + 1);
     }
-    prev.addEventListener("click", () => { if (diarySpread > 0) show(diarySpread - 1); });
-    next.addEventListener("click", () => { if (diarySpread < last) show(diarySpread + 1); });
+    prev.addEventListener("click", () => { if (diarySpread! > 0) show(diarySpread! - 1); });
+    next.addEventListener("click", () => { if (diarySpread! < last) show(diarySpread! + 1); });
     box.turn = (d) => (d < 0 ? prev : next).click();   // パネルの ← → から呼ぶ
     show(diarySpread);
     return box;
   }
 
   // ライブ（lives.js）: 通算の本数と年ごとの本数の棒、最近のライブの半券、よく行くアーティスト
-  function livesPart(li) {
+  function livesPart(li: Json) {
     const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
     const box = document.createElement("section");
     box.className = "lives";
     box.setAttribute("aria-label", "行ったライブ");
-    const max = Math.max(...li.years.map((y) => y[1]), 1);
+    const max = Math.max(...li.years.map((y: Json) => y[1]), 1);
     const first = li.years[0][0], last = li.years[li.years.length - 1][0];
     box.innerHTML = `<div class="lives-head"><small>LIVES</small><b></b><span>shows since ${first}</span></div>
       <div class="years" role="img" aria-label="年ごとのライブの本数（${first}〜${last}）"></div>
       <div class="years-axis" aria-hidden="true"><span>${first}</span><span>${last}</span></div>
       <ul class="stubs" aria-label="最近のライブ"></ul>`;
-    box.querySelector(".lives-head b").textContent = li.total;
-    box.querySelector(".years").replaceChildren(...li.years.map(([y, n], i) => {
+    box.querySelector(".lives-head b")!.textContent = li.total;
+    box.querySelector(".years")!.replaceChildren(...li.years.map(([y, n]: Json[], i: number) => {
       const bar = document.createElement("i");
       bar.style.setProperty("--n", String(n)); bar.style.setProperty("--max", String(max));
       bar.title = `${y}: ${n}`;
       if (!n) bar.className = "zero"; else if (i === li.years.length - 1) bar.className = "now";
       return bar;
     }));
-    box.querySelector(".stubs").replaceChildren(...li.lives.map((l) => {
+    box.querySelector(".stubs")!.replaceChildren(...li.lives.map((l: Json) => {
       const item = document.createElement("li"), a = document.createElement("a");
       a.href = l.url; a.target = "_blank"; a.rel = "noopener"; a.className = "stub";
       const d = new Date(l.date + "T00:00:00Z");
       a.innerHTML = `<span class="shot"></span><span class="info">
         <span class="date">${l.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
         <span class="artist"></span><span class="what"></span><span class="what"></span></span>`;
-      const shot = a.querySelector(".shot");
+      const shot = a.querySelector(".shot")!;
       const note = () => { const s = document.createElement("span"); s.className = "note"; s.textContent = "♪"; s.setAttribute("aria-hidden", "true"); return s; };
       if (l.image) {
         const img = document.createElement("img");
@@ -280,7 +280,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         img.addEventListener("error", () => img.replaceWith(note()));   // 取れなければ写真のない半券にする
         shot.append(img);
       } else shot.append(note());
-      const [artist, title, venue] = [a.querySelector(".artist"), ...a.querySelectorAll(".what")];
+      const [artist, title, venue] = [a.querySelector(".artist")!, ...a.querySelectorAll(".what")];
       artist.textContent = l.artists.join(" × ") || l.title;
       title.textContent = l.title;
       if (l.venue) venue.textContent = "@ " + l.venue; else venue.remove();
@@ -290,7 +290,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       const most = document.createElement("p");
       most.className = "most";
       most.append("most seen  ");
-      li.top.forEach((t, i) => {
+      li.top.forEach((t: Json, i: number) => {
         const one = document.createElement("span"), b = document.createElement("b"), x = document.createElement("span");
         b.textContent = t.name; x.className = "x"; x.textContent = "×" + t.count;
         one.className = "one"; one.append(b, x);      // 名前の途中では折り返さない
@@ -307,7 +307,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // Check-ins（checkins.js）: 直近 1 週間の写真付きチェックインを、写真と場所のカードで並べる。
   // 写真が何枚もあるチェックインは、写真を押すと次の写真へ（最後の次は最初）。swarm があれば下にフォローへのリンクを出す
-  function checkinsPart(ci, swarm) {
+  function checkinsPart(ci: Json, swarm: Json) {
     const followLink = () => {
       const a = document.createElement("a");
       a.href = swarm; a.target = "_blank"; a.rel = "noopener";
@@ -319,7 +319,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     box.className = "checkins";
     box.setAttribute("aria-label", "最近のチェックイン");
     box.innerHTML = `<div class="checkins-head"><small>THIS WEEK</small><b></b><span>check-ins in the last ${ci.days} days</span></div>`;
-    box.querySelector(".checkins-head b").textContent = ci.count;
+    box.querySelector(".checkins-head b")!.textContent = ci.count;
     if (!ci.checkins.length) {
       const p = document.createElement("p");
       p.className = "empty"; p.textContent = "この 1 週間は写真付きのチェックインがありません";
@@ -329,7 +329,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
     const ul = document.createElement("ul");
     ul.className = "visits";
-    ul.replaceChildren(...ci.checkins.map((c) => {
+    ul.replaceChildren(...ci.checkins.map((c: Json) => {
       const li = document.createElement("li"), fig = document.createElement("figure");
       fig.className = "visit";
       const d = new Date(c.date + "T00:00:00Z");
@@ -337,9 +337,9 @@ document.addEventListener("DOMContentLoaded", async function () {
       fig.innerHTML = `<button type="button" class="shot"><img alt=""></button><figcaption>
         <span class="date">${c.date.replaceAll("-", ".")}<em>${DOW[d.getUTCDay()]}</em></span>
         <span class="venue"></span><span class="what"></span></figcaption>`;
-      const shot = (fig.querySelector(".shot") as HTMLElement), img = shot.querySelector("img");
-      fig.querySelector(".venue").textContent = c.venue;
-      fig.querySelector(".what").textContent = [c.category, c.place].filter(Boolean).join(" · ");
+      const shot = (fig.querySelector(".shot") as HTMLElement), img = shot.querySelector("img")!;
+      fig.querySelector(".venue")!.textContent = c.venue;
+      fig.querySelector(".what")!.textContent = [c.category, c.place].filter(Boolean).join(" · ");
       let n = 0;
       const count = document.createElement("span");
       count.className = "count"; count.setAttribute("aria-hidden", "true");
@@ -372,47 +372,47 @@ document.addEventListener("DOMContentLoaded", async function () {
   const LIKES_PER_PAGE = 10;                 // 自動で置くとき、1 ページに貼る枚数の目安
   const narrowBook = matchMedia("(max-width: 600px)");
   // 名前から決まる 0〜1 の数（開くたびに置き場所や傾きが変わらないように）
-  const hash01 = (s, k) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
-  function likesLayout(stickers, saved) {
+  const hash01 = (s: string, k: number) => { let h = 2166136261 ^ k; for (const c of s) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return ((h >>> 0) % 1000) / 1000; };
+  function likesLayout(stickers: Json, saved: Json) {
     const at: Record<string, any> = {};
     for (const s of stickers) {
       const v = saved[s.name];
       if (v) at[s.name] = { p: v[0], x: v[1], y: v[2], w: v[3], r: v[4], z: v[5] };
     }
     const pages = Math.max(1, Math.ceil(stickers.length / LIKES_PER_PAGE), ...Object.values(at).map((v) => v.p + 1));
-    const on = (p) => Object.values(at).filter((v) => v.p === p);
-    for (const { name } of stickers.filter((s) => !at[s.name])) {
+    const on = (p: Json) => Object.values(at).filter((v) => v.p === p);
+    for (const { name } of stickers.filter((s: Json) => !at[s.name])) {
       let p = 0;                             // いちばん空いているページに
       for (let i = 1; i < pages; i++) if (on(i).length < on(p).length) p = i;
       const w = 22 * (0.8 + hash01(name, 1) * 0.4);
       const hx = w / 2 + 4, hy = (w / 2) * 0.75 + 7;   // ページ（3:4）の端からはみ出さない
-      let best = null, bestD = -Infinity;
+      let best: { x: number, y: number } | null = null, bestD = -Infinity;
       for (let k = 0; k < 160; k++) {        // 候補を試し、ほかのシールからいちばん離れた所を選ぶ
         const x = hx + hash01(name, 10 + k) * (100 - 2 * hx), y = hy + hash01(name, 300 + k) * (100 - 2 * hy);
         const d = Math.min(99, ...on(p).map((o) => Math.hypot(o.x - x, (o.y - y) * 0.75 * 1.33) - (o.w + w) / 2));
         if (d > bestD) { bestD = d; best = { x, y }; }
       }
-      at[name] = { p, x: +best.x.toFixed(1), y: +best.y.toFixed(1), w: +w.toFixed(1), r: Math.round(hash01(name, 5) * 24 - 12), z: 1 + Math.floor(hash01(name, 6) * 8) };
+      at[name] = { p, x: +best!.x.toFixed(1), y: +best!.y.toFixed(1), w: +w.toFixed(1), r: Math.round(hash01(name, 5) * 24 - 12), z: 1 + Math.floor(hash01(name, 6) * 8) };
     }
     return { at, pages };
   }
 
   // likes.js の note・credit（md.ts が読んだ木）を要素にする。リンクは http(s) だけ、画像は likes/ のものだけ出す
-  function mdEls(blocks) {
-    const el = (tag, cls?) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
-    const inl = (c) => c.map((n) => {
+  function mdEls(blocks: Json) {
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+    const inl = (c: Json) => c.map((n: Json) => {
       if (typeof n === "string") return document.createTextNode(n);
       if (n.type === "br") return el("br");
       if (n.type === "b") { const b = el("b"); b.append(...inl(n.c)); return b; }
       if (!/^https?:\/\/\S+$/.test(n.href)) { const sp = el("span"); sp.append(...inl(n.c)); return sp; }
       const a = el("a"); a.href = n.href; a.target = "_blank"; a.rel = "noopener"; a.append(...inl(n.c)); return a;
     });
-    const block = (b) => {
+    const block = (b: Json): HTMLElement | null => {
       if (b.type === "p") { const p = el("p"); p.append(...inl(b.c)); return p; }
       if (b.type === "quote") { const q = el("blockquote"); q.append(...b.c.map(block).filter(Boolean)); return q; }
       if (b.type === "ul") {
         const ul = el("ul");
-        ul.append(...b.items.map((it) => { const li = el("li"); li.append(...inl(it.c)); if (it.ul) li.append(block(it.ul)); return li; }));
+        ul.append(...b.items.map((it: Json) => { const li = el("li"); li.append(...inl(it.c)); const sub = it.ul && block(it.ul); if (sub) li.append(sub); return li; }));
         return ul;
       }
       if (b.type === "img" && /^likes\/[\w.-]+\.(webp|png|jpg)$/.test(b.src)) {
@@ -425,16 +425,16 @@ document.addEventListener("DOMContentLoaded", async function () {
       }
       return null;
     };
-    return MD.parse(blocks).map(block).filter(Boolean);
+    return MD.parse(blocks).map(block).filter((e): e is HTMLElement => e !== null);
   }
 
-  function likesPart(lk, saved) {
+  function likesPart(lk: Json, saved: Json) {
     const stickers = lk.stickers;
     let { at, pages } = likesLayout(stickers, saved);   // pages: Likes のページ数（並べ替えでページを足すと増える）
     let dis = false;                         // Dislikes を見ているとき。右上のボタンでだけ行き来する（ページ送りでは行かない）
     const editing = new URLSearchParams(location.search).has("edit");
-    const byName = Object.fromEntries(stickers.map((s) => [s.name, s]));
-    const vars = (v) => `--x:${v.x};--y:${v.y};--w:${v.w};--r:${v.r};--z:${v.z}`;
+    const byName = Object.fromEntries(stickers.map((s: Json) => [s.name, s]));
+    const vars = (v: Json) => `--x:${v.x};--y:${v.y};--w:${v.w};--r:${v.r};--z:${v.z}`;
 
     const book = document.createElement("section");
     book.className = "book" + (editing ? " editing" : "");
@@ -446,10 +446,10 @@ document.addEventListener("DOMContentLoaded", async function () {
       <div class="sheets"></div><div class="note" hidden></div>
       <div class="diary-nav"><button type="button" aria-label="前のページ">&lt; 前</button><span aria-live="polite"></span><button type="button" aria-label="次のページ">次 &gt;</button></div>`;
     const sheets = (book.querySelector(".sheets") as HTMLElement), note = (book.querySelector(".note") as HTMLElement);
-    const [prev, next] = (book.querySelectorAll(".diary-nav button") as NodeListOf<HTMLButtonElement>), where = book.querySelector(".diary-nav span");
-    const head = book.querySelector(".book-head span"), toDis = book.querySelector(".to-dis");
+    const [prev, next] = (book.querySelectorAll(".diary-nav button") as NodeListOf<HTMLButtonElement>), where = book.querySelector(".diary-nav span")!;
+    const head = book.querySelector(".book-head span")!, toDis = book.querySelector(".to-dis")!;
 
-    function stickerEl(s) {
+    function stickerEl(s: Json) {
       const b = document.createElement("button"), art = document.createElement("span"), name = document.createElement("span");
       b.type = "button"; b.className = `st ${s.shape}`; b.dataset.name = s.name; b.setAttribute("aria-label", s.name);
       if (s.shape === "label") b.classList.add("c" + Math.floor(hash01(s.name, 7) * 3));
@@ -472,12 +472,12 @@ document.addEventListener("DOMContentLoaded", async function () {
       }
       return b;
     }
-    function pageEl(i) {
+    function pageEl(i: number) {
       const pg = document.createElement("div");
-      pg.className = "pg"; pg.dataset.p = i;
+      pg.className = "pg"; pg.dataset.p = String(i);
       if (i >= pages) return pg;             // 見開きの右が余ったとき
       pg.innerHTML = `<span class="folio">${String(i + 1).padStart(2, "0")}</span>`;
-      pg.append(...stickers.filter((s) => at[s.name].p === i).map(stickerEl));
+      pg.append(...stickers.filter((s: Json) => at[s.name].p === i).map(stickerEl));
       return pg;
     }
     // Dislikes: 剥がした跡。見開きなら左右に分けて並べる
@@ -487,7 +487,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const pg = document.createElement("div");
         pg.className = "pg";
         pg.innerHTML = `<ul class="peeled" aria-label="Dislikes"></ul>`;
-        pg.querySelector(".peeled").replaceChildren(...lk.dislikes.slice(j * size, (j + 1) * size).map((d) => {
+        pg.querySelector(".peeled")!.replaceChildren(...lk.dislikes.slice(j * size, (j + 1) * size).map((d: Json) => {
           const li = document.createElement("li");
           li.className = ["", "o", "s"][Math.floor(hash01(d.text, 5) * 3)];
           li.style.setProperty("--r", (hash01(d.text, 4) * 8 - 4).toFixed(1));
@@ -502,11 +502,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ---- ページ送り ----
     let cur = 0;
     const per = () => (narrowBook.matches ? 1 : 2), last = () => Math.ceil(pages / per()) - 1;
-    function show(n) {
+    function show(n: number) {
       unfocus();
       book.classList.toggle("dis", dis);
       head.innerHTML = dis ? "DISLIKES · <b></b>" : "LIKES · <b></b> stickers";
-      head.querySelector("b").textContent = dis ? lk.dislikes.length : stickers.length;
+      head.querySelector("b")!.textContent = dis ? lk.dislikes.length : stickers.length;
       toDis.textContent = dis ? "← Likes 💕" : "💔 Dislikes →";
       if (dis) { sheets.replaceChildren(...disPages()); return; }
       cur = Math.max(0, Math.min(last(), n));
@@ -521,9 +521,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // ---- 詳細のメモ ----
     // ← → で送る順: ページ順、ページの中は上から（4 段に分けて）左から
-    const order = stickers.map((s) => s.name).sort((a, b) => at[a].p - at[b].p || Math.floor(at[a].y / 25) - Math.floor(at[b].y / 25) || at[a].x - at[b].x);
-    let focused = null;
-    function focusOn(name) {
+    const order = stickers.map((s: Json) => s.name).sort((a: string, b: string) => at[a].p - at[b].p || Math.floor(at[a].y / 25) - Math.floor(at[b].y / 25) || at[a].x - at[b].x);
+    let focused: string | null = null;
+    function focusOn(name: string) {
       const v = at[name], s = byName[name];
       if (Math.floor(v.p / per()) !== cur) show(Math.floor(v.p / per()));
       book.querySelectorAll(".st.on").forEach((e) => e.classList.remove("on"));
@@ -533,20 +533,20 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (!panel.contains(document.activeElement)) el.focus({ preventScroll: true });
       note.innerHTML = `<button type="button" class="x" aria-label="詳細を閉じる">[x]</button><small></small><h3></h3>
         <div class="row"><button type="button" data-d="-1" aria-label="前のシール">‹ prev</button><span></span><button type="button" data-d="1" aria-label="次のシール">next ›</button></div>`;
-      note.querySelector("small").textContent = s.tag ? "#" + s.tag : "";
-      note.querySelector("h3").textContent = s.name;
-      note.querySelector(".row span").textContent = `${order.indexOf(name) + 1} / ${order.length}`;
-      const extras = [];
+      note.querySelector("small")!.textContent = s.tag ? "#" + s.tag : "";
+      note.querySelector("h3")!.textContent = s.name;
+      note.querySelector(".row span")!.textContent = `${order.indexOf(name) + 1} / ${order.length}`;
+      const extras: HTMLElement[] = [];
       if (s.note) { const b = document.createElement("div"); b.className = "body"; b.append(...mdEls(s.note)); extras.push(b); }
       if (s.credit) { const c = document.createElement("div"); c.className = "credit"; c.append(...mdEls(s.credit)); extras.push(c); }
-      note.querySelector("h3").after(...extras);
+      note.querySelector("h3")!.after(...extras);
       note.hidden = false;
       place(el);
       // 本文の画像は読めてから高さが決まるので、置き直す
       note.querySelectorAll(".body img").forEach((im) => im.addEventListener("load", () => { if (focused === name) place(el); }));
     }
     // 広い画面はシールの横（空いている側）、狭い画面はシールと反対側の上か下に横長で
-    function place(el) {
+    function place(el: HTMLElement) {
       const bk = book.getBoundingClientRect(), r = el.getBoundingClientRect(), sh = sheets.getBoundingClientRect();
       const nw = note.offsetWidth, nh = note.offsetHeight;
       if (narrowBook.matches) {
@@ -565,7 +565,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       book.querySelectorAll(".st.on").forEach((e) => e.classList.remove("on"));
       return true;
     }
-    const step = (d) => focusOn(order[(order.indexOf(focused) + d + order.length) % order.length]);
+    const step = (d: number) => focusOn(order[(order.indexOf(focused) + d + order.length) % order.length]);
     note.addEventListener("click", (e) => {
       // 送るとメモの中身を作り直すので、押したボタンは外れている。下の台紙の判定に回すと、メモの外を押したと見て閉じてしまう
       e.stopPropagation();
@@ -579,7 +579,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     book.addEventListener("click", (e) => {
       if (editing) return;
       const st = closestOf(e, ".st");
-      if (st) { st.dataset.name === focused ? unfocus() : focusOn(st.dataset.name); }
+      if (st) { st.dataset.name === focused ? unfocus() : focusOn(st.dataset.name!); }
       else if (!closestOf(e, ".note, .diary-nav, .book-head")) unfocus();   // 台紙を押したら閉じる
     });
     // パネルのキー操作から呼ぶ。← → は詳細を出していればシールを、出していなければページを送る。Esc は詳細だけ閉じる
@@ -593,7 +593,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // 並べ替えで、シールを「次 >」に落としたら次の見開きの最初のページへ、「< 前」なら前の見開きの最後のページへ移してめくる。
     // 行き先が最後のページより先なら、ページを足す
-    const moveTo = (name, d) => {
+    const moveTo = (name: string, d: number) => {
       const p = d > 0 ? (cur + 1) * per() : cur * per() - 1;
       if (p < 0) return;
       if (p >= pages) pages = p + 1;
@@ -601,17 +601,17 @@ document.addEventListener("DOMContentLoaded", async function () {
       show(Math.floor(p / per()));
     };
     // キラ: カーソルの位置をシールに渡す（1 フレームに 1 回）。離れたら真ん中に戻す
-    let kiraRaf = 0, kiraEv = null;
+    let kiraRaf = 0, kiraEv: PointerEvent | null = null;
     sheets.addEventListener("pointermove", (e) => {
       kiraEv = e;
       if (editing || kiraRaf) return;
       kiraRaf = requestAnimationFrame(() => {
         kiraRaf = 0;
-        const st = kiraEv.target.closest(".st.kira");
+        const st = closestOf(kiraEv!, ".st.kira");
         if (!st) return;
         const r = st.getBoundingClientRect();
-        st.style.setProperty("--mx", ((kiraEv.clientX - r.left) / r.width * 100).toFixed(1));
-        st.style.setProperty("--my", ((kiraEv.clientY - r.top) / r.height * 100).toFixed(1));
+        st.style.setProperty("--mx", ((kiraEv!.clientX - r.left) / r.width * 100).toFixed(1));
+        st.style.setProperty("--my", ((kiraEv!.clientY - r.top) / r.height * 100).toFixed(1));
       });
     });
     sheets.addEventListener("pointerout", (e) => {
@@ -626,32 +626,32 @@ document.addEventListener("DOMContentLoaded", async function () {
   // 並べ替え（?item=mug&edit）。ドラッグで移動（見開きの左右をまたいでもよい）、ホイールで大きさ、Shift+ホイールで傾き。
   // ほかの見開きへは「< 前」「次 >」に落として移す（置き場所の x・y はそのまま）。最後の見開きで「次 >」に落とすとページが増える。
   // 触ったシールが一番上に重なる。「配置をコピー」で likes-layout.js の中身を書き出す（下の欄にも出すので、そこからコピーしてもよい）
-  function editLikes(book, sheets, at: Record<string, any>, stickers, vars, moveTo) {
+  function editLikes(book: HTMLElement, sheets: HTMLElement, at: Record<string, any>, stickers: Json, vars: (v: Json) => string, moveTo: (name: string, d: number) => void) {
     const bar = document.createElement("div");
     bar.className = "editbar";
     bar.innerHTML = `<span>EDIT · drag = 移動 · 前 / 次 に落とす = 別の見開きへ · wheel = 大きさ · shift+wheel = 傾き</span><button type="button">配置をコピー</button><textarea readonly hidden aria-label="likes-layout.js"></textarea>`;
     book.append(bar);
-    const out = bar.querySelector("textarea");
-    bar.querySelector("button").addEventListener("click", () => {
-      const round = (n) => Math.round(n * 10) / 10;
+    const out = bar.querySelector("textarea")!;
+    bar.querySelector("button")!.addEventListener("click", () => {
+      const round = (n: number) => Math.round(n * 10) / 10;
       out.value = `// likes.js のシールの置き場所。ページを ?item=mug&edit で開いて並べ、「配置をコピー」で書き出したものでこのファイルを置き換える。
 // 名前: [ページ, x, y, 幅, 傾き, 重なり順]。x・y はシールの中心で、ページの幅・高さに対する %。幅はページの幅に対する %。傾きは度。
 // ここにないシールは、ページが空いているところに自動で置く（名前から決めるので、開くたびに変わりはしない）。
 window.LIKES_LAYOUT = {
-${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)}: [${[v.p, round(v.x), round(v.y), round(v.w), Math.round(v.r), v.z].join(", ")}]`; }).join(",\n")}
+${stickers.map((s: Json) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)}: [${[v.p, round(v.x), round(v.y), round(v.w), Math.round(v.r), v.z].join(", ")}]`; }).join(",\n")}
 };
 `;
       out.hidden = false; out.select();
       navigator.clipboard?.writeText(out.value).catch(() => {});
     });
-    const apply = (el) => el.setAttribute("style", vars(at[el.dataset.name]));
+    const apply = (el: HTMLElement) => el.setAttribute("style", vars(at[el.dataset.name!]));
     const topZ = () => Math.max(...Object.values(at).map((v) => v.z)) + 1;
-    sheets.addEventListener("pointerdown", (e) => {
+    sheets.addEventListener("pointerdown", (e: PointerEvent) => {
       const el = closestOf(e, ".st"); if (!el) return;
       e.preventDefault();                    // 別のページへ移すと要素を付け替えるので、ポインタは要素ではなくウィンドウで追う
-      const v = at[el.dataset.name]; v.z = topZ(); apply(el);
-      const move = (ev) => {
-        const pg = [...sheets.querySelectorAll(".pg")].find((p) => { const r = p.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; });
+      const v = at[el.dataset.name!]; v.z = topZ(); apply(el);
+      const move = (ev: PointerEvent) => {
+        const pg = [...sheets.querySelectorAll<HTMLElement>(".pg")].find((p) => { const r = p.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; });
         if (!pg || !pg.querySelector(".folio")) return;   // 空きページには置かない
         const r = pg.getBoundingClientRect();
         if (ev.clientY < r.top || ev.clientY > r.bottom) return;   // ページの外（前 / 次 のボタンの上など）では動かさない
@@ -661,32 +661,32 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
         apply(el);
       };
       book.classList.add("dragging");
-      const up = (ev) => {
+      const up = (ev: PointerEvent) => {
         removeEventListener("pointermove", move); removeEventListener("pointerup", up);
         book.classList.remove("dragging");
         const nav = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".diary-nav button");
-        if (nav) moveTo(el.dataset.name, nav.getAttribute("aria-label") === "次のページ" ? 1 : -1);   // 最後の見開きでも「次 >」に落とせばページが増える
+        if (nav) moveTo(el.dataset.name!, nav.getAttribute("aria-label") === "次のページ" ? 1 : -1);   // 最後の見開きでも「次 >」に落とせばページが増える
       };
       addEventListener("pointermove", move); addEventListener("pointerup", up);
     });
-    sheets.addEventListener("wheel", (e) => {
+    sheets.addEventListener("wheel", (e: WheelEvent) => {
       const el = closestOf(e, ".st"); if (!el) return;
       e.preventDefault();
-      const v = at[el.dataset.name], d = Math.sign(e.deltaY || e.deltaX);
+      const v = at[el.dataset.name!], d = Math.sign(e.deltaY || e.deltaX);
       if (e.shiftKey) v.r = Math.round(v.r + d * 3); else v.w = Math.max(6, Math.min(80, v.w - d * 1.5));
       apply(el);
     }, { passive: false });
   }
 
   // GitHub の草（直近 gh.weeks 週）と、最近いじったリポジトリのカード画像（github.js）
-  function githubParts(gh) {
-    const parts = [];
+  function githubParts(gh: Json) {
+    const parts: HTMLElement[] = [];
     if (gh.levels.length) {
       const grass = document.createElement("div");
       grass.className = "grass";
       grass.setAttribute("role", "img");
       grass.setAttribute("aria-label", `GitHub の草（直近 ${gh.weeks} 週で ${gh.total} contributions）`);
-      grass.replaceChildren(...gh.levels.map((v) => {
+      grass.replaceChildren(...gh.levels.map((v: Json) => {
         const i = document.createElement("i");
         if (v) i.className = "l" + v;
         return i;
@@ -699,7 +699,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     if (gh.repos.length) {
       const box = document.createElement("div");
       box.className = "repos";
-      box.replaceChildren(...gh.repos.map((r) => {
+      box.replaceChildren(...gh.repos.map((r: Json) => {
         const a = document.createElement("a"), img = document.createElement("img");
         a.href = r.url; a.target = "_blank"; a.rel = "noopener";
         a.className = "image-link"; a.title = r.name;
@@ -714,27 +714,27 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
 
   // 睡眠: 直近 4 週の平均（入眠・起床・睡眠時間）と、直近 sl.weeks 週の「入眠〜起床」を 7 晩の平均でつないだリボン（sleep.js）。
   // 記録のない晩はリボンを切って前後を点線でつなぎ、軸の下に ▴ を付ける。グラフに触るとその晩の時刻が下に出る
-  function sleepPart(sl) {
+  function sleepPart(sl: Json) {
     const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     // nights[i] は start から i 日目の夜。[入眠, 起床, 睡眠時間]（分。入眠・起床はその夜の日付の 0:00 から数える）か null
-    const nights = sl.nights.map((v, i) => {
+    const nights = sl.nights.map((v: Json, i: number) => {
       const date = new Date(Date.parse(sl.start + "T00:00:00Z") + i * 864e5);
       return v ? { date, bed: v[0], wake: v[1], asleep: v[2] } : { date, missing: true };
     });
-    const clock = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
-    const dur = (m) => { m = Math.round(m); return `${Math.floor(m / 60)}<small class="u">h</small> ${String(m % 60).padStart(2, "0")}<small class="u">m</small>`; };
-    const nightOf = (n) => `${n.date.getUTCMonth() + 1}/${n.date.getUTCDate()} ${DOW[n.date.getUTCDay()]}`;
-    const avg7 = (key) => nights.map((n, i) => {
+    const clock = (m: number) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+    const dur = (m: number) => { m = Math.round(m); return `${Math.floor(m / 60)}<small class="u">h</small> ${String(m % 60).padStart(2, "0")}<small class="u">m</small>`; };
+    const nightOf = (n: Json) => `${n.date.getUTCMonth() + 1}/${n.date.getUTCDate()} ${DOW[n.date.getUTCDay()]}`;
+    const avg7 = (key: string) => nights.map((n: Json, i: number) => {
       if (n.missing) return null;
-      const xs = nights.slice(Math.max(0, i - 6), i + 1).filter((m) => !m.missing);
-      return xs.reduce((s, m) => s + m[key], 0) / xs.length;
+      const xs = nights.slice(Math.max(0, i - 6), i + 1).filter((m: Json) => !m.missing);
+      return xs.reduce((s: Json, m: Json) => s + m[key], 0) / xs.length;
     });
     const bedAvg = avg7("bed"), wakeAvg = avg7("wake");
-    const runs = [];                          // 続けて記録のある区間 [最初, 最後]
-    nights.forEach((n, i) => { if (n.missing) return; const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
-    const recent = nights.slice(-28).filter((n) => !n.missing);
-    const mean = (k) => recent.reduce((s, n) => s + n[k], 0) / recent.length;
+    const runs: [number, number][] = [];                          // 続けて記録のある区間 [最初, 最後]
+    nights.forEach((n: Json, i: number) => { if (n.missing) return; const r = runs[runs.length - 1]; if (r && r[1] === i - 1) r[1] = i; else runs.push([i, i]); });
+    const recent = nights.slice(-28).filter((n: Json) => !n.missing);
+    const mean = (k: string) => recent.reduce((s: Json, n: Json) => s + n[k], 0) / recent.length;
     const lastI = runs[runs.length - 1][1];
 
     const box = document.createElement("div");
@@ -746,21 +746,21 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
         <span class="span">avg · 4 weeks</span></div>` : "") +
       `<svg role="img" aria-label="直近 ${sl.weeks} 週の入眠と起床の時刻"></svg>
       <div class="readout"><span class="now"></span><span>last ${sl.weeks} weeks</span></div>`;
-    const svg = box.querySelector("svg"), out = box.querySelector(".now");
+    const svg = box.querySelector("svg")!, out = box.querySelector(".now")!;
 
     // 縦軸: 上が夜、下が朝。95% の晩が収まるよう偶数時の 2 時間刻みで広げる（少なくとも 22 時〜翌 10 時）。
     // 数晩だけの外れ（昼過ぎまで寝ていた日など）で軸が伸びないよう、はみ出した分はグラフの枠で切る。
     // 目盛りの文字は 4 時間おき（0:00・4:00・8:00…）
-    const all = nights.filter((n) => !n.missing);
-    const pct = (xs, p) => xs.sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))];
-    const Y0 = Math.min(22 * 60, Math.floor(pct(all.map((n) => n.bed), 0.05) / 120) * 120);
-    const Y1 = Math.max(34 * 60, Math.ceil(pct(all.map((n) => n.wake), 0.95) / 120) * 120);
-    let geo = null;
+    const all = nights.filter((n: Json) => !n.missing);
+    const pct = (xs: number[], p: number) => xs.sort((a: Json, b: Json) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))];
+    const Y0 = Math.min(22 * 60, Math.floor(pct(all.map((n: Json) => n.bed), 0.05) / 120) * 120);
+    const Y1 = Math.max(34 * 60, Math.ceil(pct(all.map((n: Json) => n.wake), 0.95) / 120) * 120);
+    let geo: { W: number, H: number, T: number, B: number, L: number, step: number, x: (i: number) => number, y: (m: number) => number, f: (v: number) => string } | null = null;
     function draw() {
       const W = Math.round(svg.clientWidth); if (!W || (geo && geo.W === W)) return;
       const H = Math.round(W * 0.54), L = 34, R = 6, T = 6, B = 26;
-      const y = (m) => T + ((m - Y0) / (Y1 - Y0)) * (H - T - B);
-      const step = (W - L - R) / nights.length, x = (i) => L + (i + 0.5) * step, f = (v) => v.toFixed(1);
+      const y = (m: number) => T + ((m - Y0) / (Y1 - Y0)) * (H - T - B);
+      const step = (W - L - R) / nights.length, x = (i: number) => L + (i + 0.5) * step, f = (v: number) => v.toFixed(1);
       geo = { W, H, T, B, L, step, x, y, f };
       let s = `<defs><linearGradient id="sleep-aurora" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#7f9cc9" stop-opacity=".6"/><stop offset=".55" stop-color="#a99bb4" stop-opacity=".35"/><stop offset="1" stop-color="#f2b45a" stop-opacity=".5"/></linearGradient>
@@ -769,18 +769,18 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
         s += `<line x1="${L}" x2="${W - R}" y1="${f(y(m))}" y2="${f(y(m))}" stroke="#262a33"/>`;
         if (m % 240 === 0) s += `<text x="${L - 6}" y="${f(y(m) + 3)}" font-size="9" fill="var(--muted)" text-anchor="end">${clock(m)}</text>`;
       }
-      nights.forEach((n, i) => {
+      nights.forEach((n: Json, i: number) => {
         if (n.date.getUTCDate() === 1) s += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="${T}" y2="${H - B}" stroke="#262a33" stroke-dasharray="2 3"/><text x="${f(x(i) + 3)}" y="${H - 6}" font-size="9" fill="var(--muted)">${MON[n.date.getUTCMonth()]}</text>`;
       });
       s += `<g clip-path="url(#sleep-plot)">`;
       // 毎晩の記録は背景にかすかに
-      nights.forEach((n, i) => { if (!n.missing) s += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="${f(y(n.bed))}" y2="${f(y(n.wake))}" stroke="#c9ced8" stroke-opacity=".09" stroke-width="${Math.max(step * 0.8, 0.8).toFixed(2)}"/>`; });
+      nights.forEach((n: Json, i: number) => { if (!n.missing) s += `<line x1="${f(x(i))}" x2="${f(x(i))}" y1="${f(y(n.bed))}" y2="${f(y(n.wake))}" stroke="#c9ced8" stroke-opacity=".09" stroke-width="${Math.max(step * 0.8, 0.8).toFixed(2)}"/>`; });
       // リボンは区間ごと。1 晩だけの区間は細い柱にする
       for (const [a, b] of runs) {
-        const top = [], bot = [];
+        const top: number[][] = [], bot: number[][] = [];
         for (let i = a; i <= b; i++) { top.push([x(i), y(bedAvg[i])]); bot.push([x(i), y(wakeAvg[i])]); }
         if (a === b) for (const e of [top, bot]) e.splice(0, 1, [e[0][0] - step * 0.4, e[0][1]], [e[0][0] + step * 0.4, e[0][1]]);
-        const pts = (arr) => arr.map((p) => f(p[0]) + " " + f(p[1])).join("L");
+        const pts = (arr: Json) => arr.map((p: Json) => f(p[0]) + " " + f(p[1])).join("L");
         s += `<path class="ribbon" d="M${pts([...top, ...[...bot].reverse()])}Z" fill="url(#sleep-aurora)"/>` +
           `<path d="M${pts(top)}" stroke="var(--night)" stroke-width="1" fill="none"/><path d="M${pts(bot)}" stroke="var(--hot)" stroke-width="1" fill="none"/>`;
       }
@@ -790,24 +790,24 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
           s += `<line class="gap" x1="${f(x(a))}" y1="${f(y(arr[a]))}" x2="${f(x(b))}" y2="${f(y(arr[b]))}" stroke="${color}" stroke-dasharray="1.5 2.5" stroke-opacity=".7"/>`;
       }
       s += `</g>`;
-      nights.forEach((n, i) => { if (n.missing && i > runs[0][0]) s += `<path d="M${f(x(i) - 2)} ${H - B + 6}L${f(x(i) + 2)} ${H - B + 6}L${f(x(i))} ${H - B + 2.5}Z" fill="#6b7382"/>`; });
+      nights.forEach((n: Json, i: number) => { if (n.missing && i > runs[0][0]) s += `<path d="M${f(x(i) - 2)} ${H - B + 6}L${f(x(i) + 2)} ${H - B + 6}L${f(x(i))} ${H - B + 2.5}Z" fill="#6b7382"/>`; });
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = s + `<g class="hover"></g>`;
       show(lastI);
     }
-    function show(i) {
+    function show(i: number) {
       if (!geo) return;
-      const n = nights[i], { T, H, B, step, x, y, f } = geo;
-      svg.querySelector(".hover").innerHTML = `<rect x="${f(x(i) - step / 2)}" y="${T}" width="${Math.max(step, 2).toFixed(2)}" height="${H - T - B}" fill="#c9ced8" fill-opacity=".08"/>` +
+      const n = nights[i], { T, H, B, step, x, y, f } = geo!;
+      svg.querySelector(".hover")!.innerHTML = `<rect x="${f(x(i) - step / 2)}" y="${T}" width="${Math.max(step, 2).toFixed(2)}" height="${H - T - B}" fill="#c9ced8" fill-opacity=".08"/>` +
         (n.missing ? "" : `<circle cx="${f(x(i))}" cy="${f(y(n.bed))}" r="3" fill="var(--night)" stroke="var(--panel)"/><circle cx="${f(x(i))}" cy="${f(y(n.wake))}" r="3" fill="var(--hot)" stroke="var(--panel)"/>`);
       out.className = "now" + (n.missing ? " none" : "");
       out.innerHTML = n.missing ? `${nightOf(n)}  — no record` : `${nightOf(n)}  ${clock(n.bed)} → ${clock(n.wake)}  ${dur(n.asleep)}`;
     }
-    const pick = (e) => {
+    const pick = (e: PointerEvent) => {
       if (!geo) return;
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-      show(Math.max(0, Math.min(nights.length - 1, Math.floor((p.x - geo.L) / geo.step))));
+      const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+      show(Math.max(0, Math.min(nights.length - 1, Math.floor((p.x - geo!.L) / geo!.step))));
     };
     svg.addEventListener("pointermove", pick);
     svg.addEventListener("pointerdown", pick);
@@ -818,23 +818,23 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
 
   // ブクログの本棚を読む。API に CORS ヘッダーがないので fetch ではなく JSONP で読む。
   const booklogCache: Record<string, any> = {};
-  function loadBooklog({ user, count, status = 0 }) {
+  function loadBooklog({ user, count, status = 0 }: { user: string, count: number, status?: number }) {
     const key = user + "/" + count + "/" + status;
     return booklogCache[key] || (booklogCache[key] = new Promise((resolve, reject) => {
       const cb = "__booklog_" + Object.keys(booklogCache).length;
       const s = document.createElement("script");
-      const done = () => { clearTimeout(timer); delete window[cb]; s.remove(); };
+      const done = () => { clearTimeout(timer); delete (window as Json)[cb]; s.remove(); };
       const fail = () => { done(); delete booklogCache[key]; reject(new Error("booklog")); };  // 次に開いたとき取り直す
-      const https = (u) => typeof u === "string" && u.startsWith("https://");
-      window[cb] = (res) => {
+      const https = (u: unknown) => typeof u === "string" && u.startsWith("https://");
+      (window as Json)[cb] = (res: Json) => {
         done();
-        resolve((res && res.books || []).filter((b) => https(b.url) && https(b.image))
-          .map((b) => ({ url: b.url, image: b.image, title: String(b.title || "") })));
+        resolve((res && res.books || []).filter((b: Json) => https(b.url) && https(b.image))
+          .map((b: Json) => ({ url: b.url, image: b.image, title: String(b.title || "") })));
       };
       const timer = setTimeout(fail, 10000);   // 返事が来ないまま待ち続けない
       s.onerror = fail;                        // 通信エラー・404 など
       // 200 で届いたのに callback が呼ばれなかった（空の応答など）。callback は script の実行中に呼ばれるので、load 時点で残っていれば未呼び出し
-      s.onload = () => { if (window[cb]) fail(); };
+      s.onload = () => { if ((window as Json)[cb]) fail(); };
       s.src = "https://api.booklog.jp/v2/json/" + encodeURIComponent(user) +
         "?count=" + encodeURIComponent(count) + "&status=" + encodeURIComponent(status) + "&callback=" + cb;
       document.head.append(s);
@@ -845,7 +845,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   // 古くなったら（IMAGE_TTL 超え）読み直す。失敗した画像は捨てて、次に開いたとき取り直す。
   const IMAGE_TTL = 5 * 60 * 1000;
   const imageCache: Record<string, any> = {};   // url -> { img, at, failed }
-  function imageFor(url, size) {
+  function imageFor(url: string, size?: number[]) {
     const hit = imageCache[url];
     if (hit && !hit.failed && Date.now() - hit.at < IMAGE_TTL) return hit.img;
     const img = new Image(), entry = (imageCache[url] = { img, at: Date.now(), failed: false });
@@ -863,55 +863,55 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   // パネルを開く前に、画像と本の一覧・表紙を読んでおく（開いたときにはもう手元にある状態にする）。
   // 部屋の絵やフォントと回線を取り合わないよう、ページを読み終えて手が空いてから始める。
   // その前にパネルを開いたら、開いたときに取りに行く
-  const preloaded = [];
+  const preloaded: HTMLImageElement[] = [];
   function preloadPanels() {
     Object.values(items).filter((it) => it.image).forEach((it) => imageFor(it.image, it.imageSize));
     Object.values(items).filter((it) => it.booklog).forEach((it) => {
       loadBooklog(it.booklog)
-        .then((books) => books.forEach((b) => { const im = new Image(); im.src = b.image; preloaded.push(im); }))
+        .then((books: Json) => books.forEach((b: Json) => { const im = new Image(); im.src = b.image; preloaded.push(im); }))
         .catch(() => {});                    // 失敗はパネルを開いたときに改めて扱う
     });
     if (window.FILMARKS && Object.values(items).some((it) => it.filmarks)) {
-      window.FILMARKS.works.forEach((w) => { const im = new Image(); im.src = w.image; preloaded.push(im); });
+      window.FILMARKS.works.forEach((w: Json) => { const im = new Image(); im.src = w.image; preloaded.push(im); });
     }
     if (window.LIVES && Object.values(items).some((it) => it.lives)) {
-      window.LIVES.lives.forEach((l) => { if (l.image) { const im = new Image(); im.src = l.image; preloaded.push(im); } });
+      window.LIVES.lives.forEach((l: Json) => { if (l.image) { const im = new Image(); im.src = l.image; preloaded.push(im); } });
     }
     if (window.CHECKINS && Object.values(items).some((it) => it.checkins)) {
-      window.CHECKINS.checkins.forEach((c) => { const im = new Image(); im.src = c.photos[0].url; preloaded.push(im); });
+      window.CHECKINS.checkins.forEach((c: Json) => { const im = new Image(); im.src = c.photos[0].url; preloaded.push(im); });
     }
     if (window.LIKES && Object.values(items).some((it) => it.likes)) {
-      window.LIKES.stickers.forEach((s) => { if (s.image) { const im = new Image(); im.src = s.image; preloaded.push(im); } });
+      window.LIKES.stickers.forEach((s: Json) => { if (s.image) { const im = new Image(); im.src = s.image; preloaded.push(im); } });
     }
     if (window.GITHUB && Object.values(items).some((it) => it.github)) {
-      window.GITHUB.repos.forEach((r) => { const im = new Image(); im.src = r.image; preloaded.push(im); });
+      window.GITHUB.repos.forEach((r: Json) => { const im = new Image(); im.src = r.image; preloaded.push(im); });
     }
   }
-  const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000));
+  const whenIdle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1000));
   if (document.readyState === "complete") whenIdle(preloadPanels);
   else window.addEventListener("load", () => whenIdle(preloadPanels), { once: true });
 
-  const idOf = (e) => { const el = closestOf(e, "span[data-id]"); return el ? el.dataset.id : null; };
+  const idOf = (e: Event) => { const el = closestOf(e, "span[data-id]"); return el?.dataset.id ?? null; };
   pre.addEventListener("mouseover", (e) => setHot(idOf(e)));
   pre.addEventListener("mouseleave", () => setHot(null));
   pre.addEventListener("click", (e) => {
     if (String(window.getSelection())) return;   // 文字を選択しただけのときは開かない
     const id = idOf(e); if (id) open(id);
   });
-  document.getElementById("panel-close").addEventListener("click", () => panel.close());
+  document.getElementById("panel-close")!.addEventListener("click", () => panel.close());
   { const id = itemInURL(); if (id) open(id, { fromHistory: true }); }   // ?item=<id> で来たら、そのパネルを開いて始める
   panel.addEventListener("click", (e) => { if (e.target === panel) panel.close(); });
   panel.addEventListener("keydown", (e) => {        // 日記帳は ← → でもめくれる。シール帳は ← → でページかシールを送り、Esc でまず詳細を閉じる
     const book = (panel.querySelector(".book") as HTMLElement | null);
-    if (book && book.key(e)) { e.preventDefault(); return; }
+    if (book?.key?.(e)) { e.preventDefault(); return; }
     const diary = (panel.querySelector(".diary") as HTMLElement | null);
     if (!diary || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-    e.preventDefault(); diary.turn(e.key === "ArrowLeft" ? -1 : 1);
+    e.preventDefault(); diary.turn?.(e.key === "ArrowLeft" ? -1 : 1);
   });
 
   // ---- 小物の一覧（カード） ----------------------------------------
   // パネルにリンクのほかの中身（画像、表紙、草、日記など）が出るか。open() が中身を出す条件と揃える
-  const hasPanelContent = (it) => !!(it.image || it.booklog
+  const hasPanelContent = (it: Json) => !!(it.image || it.booklog
     || (it.filmarks && window.FILMARKS && window.FILMARKS.works.length)
     || (it.github && window.GITHUB)
     || (it.posts && window.POSTS && window.POSTS.posts.length)
@@ -919,7 +919,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
     || (it.diary && window.DIARY && window.DIARY.pages.length)
     || (it.lives && window.LIVES && window.LIVES.total)
     || (it.likes && window.LIKES && window.LIKES.stickers.length));
-  const thingsEl = document.getElementById("things");
+  const thingsEl = document.getElementById("things")!;
   const cards = Object.entries(items).map(([id, it]) => {
     const li = document.createElement("li");
     li.className = "thing";
@@ -931,10 +931,10 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
       (li.querySelector("a.card") as HTMLAnchorElement).href = it.links[0].url;
     } else {
       li.innerHTML = `<button type="button" class="card">${inner}</button>`;
-      li.querySelector("button.card").addEventListener("click", () => open(id));
+      li.querySelector("button.card")!.addEventListener("click", () => open(id));
     }
-    li.querySelector("h3").textContent = it.title;
-    const crop = li.querySelector("pre.crop");
+    li.querySelector("h3")!.textContent = it.title;
+    const crop = li.querySelector("pre.crop")!;
     thingsEl.append(li);
     return { id, li, crop, done: false };
   });
@@ -946,12 +946,12 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   thingsEl.style.setProperty("--crop-h", String(Scene.CROP_H));
   thingsEl.style.setProperty("--cell", String(CELL_ASPECT));
   // 全体の絵の陰影（小物の範囲を出すのに使う）。ここで描いたときは描き終わりに入れる
-  let sceneP = null;
+  let sceneP: Promise<ReturnType<typeof Scene.stylize>> | null = null;
   const sceneOf = () => sceneP ||= Scene.render(COLS, ROWS, CELL_ASPECT, null).then((b) => Scene.stylize(b, STYLE));
   // ビルドで描いておいたもの（art/<文字数>/<小物の id>.html）を使う。取れなかったときと ?style= のときはここで描く
-  const builtCrop = (id) => !prebuilt ? Promise.resolve(null)
+  const builtCrop = (id: string) => !prebuilt ? Promise.resolve(null)
     : fetch(`art/${COLS}/${encodeURIComponent(id)}.html`).then((r) => (r.ok ? r.text() : null)).catch(() => null);
-  async function drawnCrop(id) {
+  async function drawnCrop(id: string) {
     const sc = await sceneOf();
     const b = Scene.boxesOf(sc, items)[id];
     return b ? Scene.cropHTML(id, b, COLS, ROWS, STYLE) : "";
@@ -985,7 +985,7 @@ ${stickers.map((s) => { const v = at[s.name]; return `  ${JSON.stringify(s.name)
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      const card = cards.find((c) => c.li === e.target);
+      const card = cards.find((c) => c.li === e.target)!;
       io.unobserve(card.li);
       card.li.classList.add("in");
       const built = builtCrop(card.id);    // 読み込みはすぐ始め、入れるのは見えた順に 1 枚ずつ

@@ -1,4 +1,4 @@
-# ページに載せている公開 Notion サイトへのリンクが、ログインなしで開けるかを確かめる（scripts/check-links.mjs）。
+# ページに載せている公開 Notion サイトへのリンクが、ログインなしで開けるかを確かめる（scripts/check-links.ts）。
 # Notion 側で公開をやめた・公開していないページを指していた、をここで見つける。直すのは Notion の公開設定か
 # リンク先なので、auto-fix（取得スクリプトを直す）には回さず、報告 Issue（ラベル broken-link）を作るだけにする。
 #
@@ -17,8 +17,9 @@ on:
     paths:
       - "*.js"
       - index.html
-      - scripts/fetch-*.mjs
-      - scripts/check-links.mjs
+      - scripts/fetch/**
+      - scripts/checkins/**
+      - scripts/check-links.ts
       - .github/workflows/check-links.yml
   workflow_dispatch:
 
@@ -54,7 +55,7 @@ jobs:
         id: check
         run: |
           set +e
-          node scripts/check-links.mjs broken.md
+          node scripts/check-links.ts broken.md
           code=$?
           set -e
           case $code in
@@ -95,7 +96,7 @@ jobs:
             exit 0
           fi
           body=$(printf '%s\n\n%s\n\n%s\n' \
-            "ページに載せている公開 Notion サイトへのリンクのうち、ログインなしで開けないものがある（scripts/check-links.mjs）。" \
+            "ページに載せている公開 Notion サイトへのリンクのうち、ログインなしで開けないものがある（scripts/check-links.ts）。" \
             "$BROKEN" \
             "Notion でそのページをサイトに公開するか、リンク先を公開しているページに差し替える。生成物（lives.js など）のリンクは、作っている scripts/fetch-*.mjs を直す。全部開けるようになると、この Issue は自動で閉じる。最後に確かめた run: ${RUN_URL}")
           if [ -n "$issue" ]; then

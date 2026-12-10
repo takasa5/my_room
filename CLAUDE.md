@@ -4,11 +4,11 @@
 
 ## 書くときの決まり
 
-* `filmarks.js`・`github.js`・`posts.js`・`diary.js`・`sleep.js`・`lives.js`・`checkins.js` は `scripts/fetch-*.mjs` が作り、`update-data.yml` が毎日作り直す。手で書き換えず、直すなら取得スクリプトを直す
+* `filmarks.js`・`github.js`・`posts.js`・`diary.js`・`sleep.js`・`lives.js`・`checkins.js` は `scripts/fetch/` と `scripts/checkins/fetch.ts` が作り、`update-data.yml` が毎日作り直す。手で書き換えず、直すなら取得スクリプトを直す
 * 公開リポジトリなので、睡眠とチェックインは出す項目を絞っている（`scripts/check-data.ts` が止める）。出す項目を増やすときは先に聞く。Secret の `CHECKINS_EXCLUDE_PLACES`（除外する市区町村）の中身は、コード・テスト・コミット・PR・ログのどこにも書かない
 * `likes.js`（シール帳の中身）は手で書く。書き方はファイルの頭にある。`likes-layout.js`（シールの置き場所）は、ページを `?item=mug&edit` で開いてドラッグで並べ、「配置をコピー」で書き出したもので置き換える
 * `likes/` の写真は `scripts/make-sticker.py` で背景を抜く（位置情報などのメタデータも消える）。元の写真はコミットしない。人が写り込んでいないかは、できた画像を目で確かめる。キャラクター・実在の人物・商品の写真は、権利者のガイドラインを確かめてから使い、要る権利表記は `credit` に書く
-* Notion のページへのリンクを足したら、ログインしていない状態で開けるかを確かめる（`node scripts/check-links.mjs`）。Notion は公開していないページでも HTTP 200 を返すので、ステータスでは分からない
+* Notion のページへのリンクを足したら、ログインしていない状態で開けるかを確かめる（`node scripts/check-links.ts`）。Notion は公開していないページでも HTTP 200 を返すので、ステータスでは分からない
 * workflow を変えたら `gh actions-lock` をやり直してコミットする（lockfile とずれた workflow は起動しない）
 * `auto-fix-update-data.yml` は、Claude がログや外部サイトを読むのでプロンプトインジェクションを前提に組んである。Claude が動く job に書き込み権限や Secret を渡さない、繋がる先を広げない
 

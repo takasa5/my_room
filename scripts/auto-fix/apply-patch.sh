@@ -19,9 +19,10 @@ if [ -n "$summary" ]; then
   exit 1
 fi
 
-# 変えてよいのは取得スクリプトだけ（データ・workflow・check-data.ts・この仕組み自体は変えさせない）
+# 変えてよいのは scripts/fetch/ の取得スクリプトだけ（データ・workflow・check-data.ts・この仕組み自体は変えさせない）。
+# チェックインの取得と除外の判定（scripts/checkins/）は、公開してよい範囲を決める所なので、わざとこの外に置いている
 files=$(git apply --numstat "$patch" | cut -f3-)
-bad=$(grep -vxE 'scripts/fetch-(filmarks|github|posts|diary|sleep|lives)\.mjs' <<< "$files" || true)
+bad=$(grep -vxE 'scripts/fetch/[a-z]+\.ts' <<< "$files" || true)
 if [ -n "$bad" ]; then
   echo "変えてはいけないファイルを変えている:" >&2
   echo "$bad" >&2

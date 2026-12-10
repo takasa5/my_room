@@ -1,4 +1,4 @@
-// scripts/fetch-lives.mjs が生成。手で編集しない。
+// scripts/fetch/lives.ts が生成。手で編集しない。
 window.LIVES = {
   "url": "https://abstracted-lancer-5f0.notion.site/960831bc5b6c4d47bfbb3ac81fdbc52f",
   "total": 96,

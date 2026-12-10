@@ -29,25 +29,25 @@ jobs:
         include:
           - name: Filmarks
             file: filmarks.js
-            run: node scripts/fetch-filmarks.mjs tks5 8
+            run: node scripts/fetch/filmarks.ts tks5 8
           - name: GitHub
             file: github.js
-            run: node scripts/fetch-github.mjs takasa5 4 26
+            run: node scripts/fetch/github.ts takasa5 4 26
           - name: Posts
             file: posts.js
-            run: node scripts/fetch-posts.mjs 5
+            run: node scripts/fetch/posts.ts 5
           - name: Diary
             file: diary.js
-            run: node scripts/fetch-diary.mjs 800
+            run: node scripts/fetch/diary.ts 800
           - name: Sleep
             file: sleep.js
-            run: node scripts/fetch-sleep.mjs 26
+            run: node scripts/fetch/sleep.ts 26
           - name: Lives
             file: lives.js
-            run: node scripts/fetch-lives.mjs 3 3
+            run: node scripts/fetch/lives.ts 3 3
           - name: Check-ins
             file: checkins.js
-            run: node scripts/fetch-checkins.mjs 7
+            run: node scripts/checkins/fetch.ts 7
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -60,14 +60,14 @@ jobs:
       # 失敗したら、スクリプトのエラー文を Annotation に出してから止める（ログ全体はこの step に残る）
       - name: Fetch ${{ matrix.name }}
         env:
-          GITHUB_TOKEN: ${{ github.token }}   # fetch-github.mjs が GraphQL API に使う
-          # fetch-sleep.mjs が Google Health API に使う。ほかの取得先には渡さない
+          GITHUB_TOKEN: ${{ github.token }}   # fetch/github.ts が GraphQL API に使う
+          # fetch/sleep.ts が Google Health API に使う。ほかの取得先には渡さない
           GOOGLE_CLIENT_ID: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_CLIENT_ID || '' }}
           GOOGLE_CLIENT_SECRET: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_CLIENT_SECRET || '' }}
           GOOGLE_HEALTH_REFRESH_TOKEN: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_HEALTH_REFRESH_TOKEN || '' }}
-          # fetch-checkins.mjs が Foursquare の API に使う。ほかの取得先には渡さない
+          # checkins/fetch.ts が Foursquare の API に使う。ほかの取得先には渡さない
           FOURSQUARE_TOKEN: ${{ matrix.name == 'Check-ins' && secrets.FOURSQUARE_TOKEN || '' }}
-          # fetch-checkins.mjs が除外する市区町村（住んでいる場所の手がかりになるので、リポジトリに書かず Secret に置く）
+          # checkins/fetch.ts が除外する市区町村（住んでいる場所の手がかりになるので、リポジトリに書かず Secret に置く）
           CHECKINS_EXCLUDE_PLACES: ${{ matrix.name == 'Check-ins' && secrets.CHECKINS_EXCLUDE_PLACES || '' }}
           FETCH: ${{ matrix.run }}
           NAME: ${{ matrix.name }}

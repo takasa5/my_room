@@ -1,7 +1,7 @@
 // Notion の Paper Diary（紙の日記を 1 ページずつ撮った写真のギャラリー）を取ってきて diary.js に書き出す。
-// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch-posts.mjs と同じ）。
+// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch/posts.ts と同じ）。
 // 公式の API ではないので、Notion 側が変わると取れなくなることがある。そのときは前日の diary.js のまま残る。
-//   使い方: node scripts/fetch-diary.mjs [画像の幅（px）]
+//   使い方: node scripts/fetch/diary.ts [画像の幅（px）]
 import { writeFileSync } from "node:fs";
 
 const SITE = "https://abstracted-lancer-5f0.notion.site";
@@ -10,7 +10,7 @@ const VIEW = "18d8baf3-c04b-8086-ac9a-000cfd4fe4d2";           // ギャラリ�
 const LIST = `${SITE}/18d8baf3c04b805e985edbd3783acc22?v=18d8baf3c04b8086ac9a000cfd4fe4d2`;
 const width = Number(process.argv[2]) || 800;
 
-async function api(endpoint, body) {
+async function api(endpoint: string, body: Json) {
   const res = await fetch(`${SITE}/api/v3/${endpoint}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "User-Agent": "my_room" },
@@ -20,8 +20,8 @@ async function api(endpoint, body) {
   return res.json();
 }
 // recordMap の値は { value: {...} } か { value: { value: {...} } } のどちらかで来る
-const unwrap = (r) => (r && r.value && r.value.value) || (r && r.value);
-const text = (prop) => (prop || []).map((seg) => seg[0]).join("");
+const unwrap = (r: Json) => (r && r.value && r.value.value) || (r && r.value);
+const text = (prop: Json) => (prop || []).map((seg: Json) => seg[0]).join("");
 
 const body = await api("queryCollection", {
   collection: { id: COLLECTION },
@@ -41,8 +41,8 @@ const START = Object.keys(schema).find((k) => schema[k].name === "Start");
 if (!START) throw new Error("Notion: Start の列が見つからない");
 
 // Start（日記のその見開きの始まりの日）。無ければ作った日で代わりにする
-const startOf = (b) => {
-  const d = (b.properties?.[START] || []).flatMap((seg) => seg[1] || []).find((f) => f[0] === "d");
+const startOf = (b: Json) => {
+  const d = (b.properties?.[START] || []).flatMap((seg: Json) => seg[1] || []).find((f: Json) => f[0] === "d");
   return d?.[1]?.start_date || new Date(b.created_time + 9 * 3600e3).toISOString().slice(0, 10);
 };
 const pages = ids
@@ -52,7 +52,7 @@ const pages = ids
   .sort((x, y) => (x.start < y.start ? -1 : x.start > y.start ? 1 : x.b.created_time - y.b.created_time));
 
 // 各ページの中の最初の画像。ページの中身は一覧では返ってこないので 1 件ずつ読む（数件ずつ並べて）
-async function firstImage(page) {
+async function firstImage(page: Json) {
   const chunk = await api("loadPageChunk", {
     pageId: page.id, limit: 30, cursor: { stack: [] }, chunkNumber: 0, verticalColumns: false,
   });
@@ -63,12 +63,12 @@ async function firstImage(page) {
   }
   return null;
 }
-const images = [];
+const images: any[] = [];
 for (let i = 0; i < pages.length; i += 5) {
   images.push(...await Promise.all(pages.slice(i, i + 5).map(({ b }) => firstImage(b))));
 }
 
-const entries = [];
+const entries: { title: string, url: string, date: string, image: string, ratio: number }[] = [];
 pages.forEach(({ b, start }, i) => {
   const img = images[i];
   const src = img && (img.format?.display_source || text(img.properties?.source));
@@ -86,7 +86,7 @@ pages.forEach(({ b, start }, i) => {
 });
 if (!entries.length) throw new Error("Notion: 日記のページが 1 件も取れなかった");
 
-writeFileSync(new URL("../diary.js", import.meta.url),
-  "// scripts/fetch-diary.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../diary.js", import.meta.url),
+  "// scripts/fetch/diary.ts が生成。手で編集しない。\n" +
   `window.DIARY = ${JSON.stringify({ url: LIST, pages: entries }, null, 2)};\n`);
 console.log(`日記 ${entries.length} ページを diary.js に書いた`);

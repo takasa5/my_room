@@ -1,21 +1,21 @@
 // データ更新の失敗を Claude が調べるときに、取得先の生の応答を見るための道具（.github/workflows/auto-fix-update-data.yml が使う）。
 // 取得先として決まっているホストにしか繋がない。リダイレクトも 1 つずつ確かめてから辿る。
 // 応答の本文は .auto-fix/peek/ に保存し、標準出力にはステータス・ヘッダー・保存先だけを出す。
-//   使い方: node scripts/auto-fix/peek.mjs <URL> [--post '<JSON>']
+//   使い方: node scripts/auto-fix/peek.ts <URL> [--post '<JSON>']
 import { mkdirSync, writeFileSync, readdirSync } from "node:fs";
 
-// scripts/fetch-*.mjs が読む先。GitHub API（トークンが要る）と Google（Secret が要る）は入れない
+// scripts/fetch/ が読む先。GitHub API（トークンが要る）と Google（Secret が要る）は入れない
 const HOSTS = new Set(["filmarks.com", "abstracted-lancer-5f0.notion.site"]);
 const MAX_REDIRECTS = 5;
 const MAX_BYTES = 2_000_000;
 
 const [, , first, flag, data] = process.argv;
 if (!first || (flag && flag !== "--post")) {
-  console.error("使い方: node scripts/auto-fix/peek.mjs <URL> [--post '<JSON>']");
+  console.error("使い方: node scripts/auto-fix/peek.ts <URL> [--post '<JSON>']");
   process.exit(2);
 }
 
-function allowed(raw) {
+function allowed(raw: string) {
   const url = new URL(raw);
   if (url.protocol !== "https:" || !HOSTS.has(url.hostname) || url.port || url.username || url.password) {
     throw new Error(`繋げない URL: ${raw}（使えるのは https://${[...HOSTS].join(", https://")} だけ）`);
@@ -24,7 +24,8 @@ function allowed(raw) {
 }
 
 let url = allowed(first);
-const init = flag === "--post"
+
+const init: { method: string, headers: Record<string, string>, body?: string } = flag === "--post"
   ? { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "my_room" }, body: JSON.stringify(JSON.parse(data)) }
   : { method: "GET", headers: { "User-Agent": "Mozilla/5.0" } };
 

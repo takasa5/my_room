@@ -14,12 +14,17 @@
 //   ブロック  { type: "p", c: [インライン] } / { type: "ul", items: [{ c: [インライン], ul?: ブロック }] }
 //             { type: "quote", c: [ブロック] } / { type: "img", src, alt }
 //   インライン 文字列 / { type: "br" } / { type: "b", c: [インライン] } / { type: "a", href, c: [インライン] }
+type Inline = string | { type: "br" } | { type: "b", c: Inline[] } | { type: "a", href: string, c: Inline[] };
+type ListItem = { c: Inline[], ul?: List };
+type List = { type: "ul", items: ListItem[] };
+type Block = { type: "p", c: Inline[] } | List | { type: "quote", c: Block[] } | { type: "img", src: string, alt: string };
+
 const LIST = /^( *)- (.*)$/, QUOTE = /^> ?(.*)$/, IMG = /^!\[([^\]]*)\]\(([^()\s]+)\)$/;
 
-function parse(src) {
+function parse(src: string): Block[] {
   const lines = String(src).replace(/\r\n?/g, "\n").split("\n");
-  const blocks = [];
-  let para = null, stack = null;   // 書きかけの段落、書きかけのリスト（[{ depth, ul }]）
+  const blocks: Block[] = [];
+  let para: { type: "p", c: Inline[] } | null = null, stack: { depth: number, ul: List }[] | null = null;   // 書きかけの段落、書きかけのリスト（[{ depth, ul }]）
   const end = () => { para = null; stack = null; };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -35,14 +40,14 @@ function parse(src) {
       blocks.push({ type: "img", src: m[2], alt: m[1] });
     } else if ((m = LIST.exec(line))) {
       para = null;
-      const depth = Math.floor(m[1].length / 2), item = { c: inline(m[2]) };
-      if (!stack) { const ul = { type: "ul", items: [] }; blocks.push(ul); stack = [{ depth, ul }]; }
+      const depth = Math.floor(m[1].length / 2), item: ListItem = { c: inline(m[2]) };
+      if (!stack) { const ul: List = { type: "ul", items: [] }; blocks.push(ul); stack = [{ depth, ul }]; }
       while (stack.length > 1 && stack[stack.length - 1].depth > depth) stack.pop();
       const top = stack[stack.length - 1];
       if (depth > top.depth && top.ul.items.length) {
         // 1 段深い（2 段以上下げても 1 段として読む）
         const parent = top.ul.items[top.ul.items.length - 1];
-        if (!parent.ul) parent.ul = { type: "ul", items: [] };
+        parent.ul ||= { type: "ul", items: [] };
         stack.push({ depth, ul: parent.ul });
       }
       stack[stack.length - 1].ul.items.push(item);
@@ -53,15 +58,15 @@ function parse(src) {
     } else {
       stack = null;
       if (para) para.c.push({ type: "br" }, ...inline(line));
-      else { para = { type: "p", c: inline(line) }; blocks.push(para); }
+      else { const p = { type: "p" as const, c: inline(line) }; para = p; blocks.push(p); }
     }
   }
   return blocks;
 }
 
 // 1 行ぶんの文字を、太字・リンクと文字列に分ける
-function inline(s) {
-  const out = [];
+function inline(s: string): Inline[] {
+  const out: Inline[] = [];
   let text = "";
   const flush = () => { if (text) { out.push(text); text = ""; } };
   for (let i = 0; i < s.length;) {
@@ -82,7 +87,7 @@ function inline(s) {
   return out;
 }
 // from から先で、"\" で消されていない最初の mark の位置（なければ -1）
-function findClose(s, from, mark) {
+function findClose(s: string, from: number, mark: string): number {
   for (let i = from; i < s.length; i++) {
     if (s[i] === "\\") { i++; continue; }
     if (s.startsWith(mark, i)) return i;
@@ -91,10 +96,10 @@ function findClose(s, from, mark) {
 }
 
 // 木の中のリンク先と画像を集める（形の確かめ用）
-function refs(blocks) {
-  const links = [], images = [];
-  const inl = (c) => c.forEach((n) => { if (n.type === "a") links.push(n.href); if (n.c) inl(n.c); });
-  const walk = (bs) => bs.forEach((b) => {
+function refs(blocks: Block[]): { links: string[], images: string[] } {
+  const links: string[] = [], images: string[] = [];
+  const inl = (c: Inline[]) => c.forEach((n) => { if (typeof n === "string" || n.type === "br") return; if (n.type === "a") links.push(n.href); inl(n.c); });
+  const walk = (bs: Block[]) => bs.forEach((b) => {
     if (b.type === "img") images.push(b.src);
     else if (b.type === "p") inl(b.c);
     else if (b.type === "quote") walk(b.c);
@@ -105,3 +110,4 @@ function refs(blocks) {
 }
 
 export { parse, refs };
+export type { Inline, Block };

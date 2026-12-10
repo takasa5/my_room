@@ -1,6 +1,6 @@
 // Google Health API（旧 Fitbit）の睡眠の記録を取ってきて sleep.js に書き出す。
 // API には本人の OAuth トークンが要るのでブラウザからは読めない。GitHub Actions（または手元）でこのスクリプトを動かし、結果を静的ファイルとして置く。
-//   使い方: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GOOGLE_HEALTH_REFRESH_TOKEN=... node scripts/fetch-sleep.mjs [週数]
+//   使い方: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GOOGLE_HEALTH_REFRESH_TOKEN=... node scripts/fetch/sleep.ts [週数]
 //   トークンは takasa5/my_google_health の `deno task setup` で取ったもの（権限は googlehealth.sleep.readonly だけ）
 //
 // 公開リポジトリに置くので、出すものを絞る:
@@ -20,7 +20,7 @@ const MIN_NIGHT = 3 * 60;                 // これより短い眠りしかな�
 const MERGE_GAP = 90 * 60e3;              // 夜中に目が覚めて記録が分かれたとき、この間隔までは 1 つの眠りとしてつなぐ
 
 // 夜の日付（日本時間の YYYY-MM-DD）。入眠の 12 時間前の日付にする（23 時に寝ても 1 時に寝てもその前の日の夜）
-const nightOf = (startMs) => new Date(startMs + JST - 12 * 3600e3).toISOString().slice(0, 10);
+const nightOf = (startMs: number) => new Date(startMs + JST - 12 * 3600e3).toISOString().slice(0, 10);
 const todayJst = new Date(Date.now() + JST).toISOString().slice(0, 10);
 const lastNight = new Date(Date.parse(todayJst) - 2 * DAY).toISOString().slice(0, 10);   // おとといの夜
 const start = new Date(Date.parse(lastNight) - (weeks * 7 - 1) * DAY).toISOString().slice(0, 10);
@@ -35,7 +35,7 @@ if (!tok.ok) throw new Error(`Google のトークン: HTTP ${tok.status} ${(awai
 const { access_token } = await tok.json();
 
 // Google Health API はときどき 503 を返すので、5xx と 429 は少し待って取り直す（4 回まで）
-async function get(url) {
+async function get(url: URL) {
   for (let i = 0; ; i++) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${access_token}` } });
     if (res.ok || i === 3 || !(res.status >= 500 || res.status === 429)) return res;
@@ -46,7 +46,8 @@ async function get(url) {
 // 期間の少し前から取る（期間の最初の夜に寝たのが前の日の昼にかかっていても拾えるように）
 const from = new Date(Date.parse(start) - JST - DAY).toISOString();
 const to = new Date().toISOString();
-const sessions = [];
+type Session = { b: number, e: number, asleep: number };   // 入眠・起床（ミリ秒）と眠った分数
+const sessions: Session[] = [];
 let pageToken = "", pages = 0;
 do {
   const url = new URL("https://health.googleapis.com/v4/users/me/dataTypes/sleep/dataPoints");
@@ -67,7 +68,7 @@ do {
 } while (pageToken);
 
 // 夜ごとにまとめる。分かれた記録はつなぎ、いちばん長く眠ったまとまりをその夜の眠りにする
-const byNight = new Map();
+const byNight = new Map<string, Session[]>();
 for (const s of sessions.sort((x, y) => x.b - y.b)) {
   const key = nightOf(s.b), chains = byNight.get(key) ?? [];
   const last = chains[chains.length - 1];
@@ -76,11 +77,11 @@ for (const s of sessions.sort((x, y) => x.b - y.b)) {
   byNight.set(key, chains);
 }
 
-const q = (m) => Math.round(m / Q) * Q;
-const nights = [];
+const q = (m: number) => Math.round(m / Q) * Q;
+const nights: ([number, number, number] | null)[] = [];
 for (let i = 0; i < weeks * 7; i++) {
   const date = new Date(Date.parse(start) + i * DAY).toISOString().slice(0, 10);
-  const best = (byNight.get(date) ?? []).reduce((a, c) => (!a || c.asleep > a.asleep ? c : a), null);
+  const best = (byNight.get(date) ?? []).reduce<Session | null>((a, c) => (!a || c.asleep > a.asleep ? c : a), null);
   if (!best || best.asleep < MIN_NIGHT) { nights.push(null); continue; }
   const midnight = Date.parse(date) - JST;                      // その夜の日付の 0:00（日本時間）
   const bed = q((best.b - midnight) / 60e3), wake = q((best.e - midnight) / 60e3);
@@ -89,8 +90,8 @@ for (let i = 0; i < weeks * 7; i++) {
 if (!nights.some(Boolean)) throw new Error("睡眠の記録が 1 晩分も取れなかった");
 
 const out = { weeks, start, nights };
-writeFileSync(new URL("../sleep.js", import.meta.url),
-  "// scripts/fetch-sleep.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../sleep.js", import.meta.url),
+  "// scripts/fetch/sleep.ts が生成。手で編集しない。\n" +
   "// nights[i] は start から i 日目の夜。[入眠, 起床, 睡眠時間]（分。入眠・起床はその夜の日付の 0:00 から。5 分単位）か、記録なしは null\n" +
   `window.SLEEP = ${JSON.stringify(out)};\n`);
 console.log(`${start} からの ${nights.length} 晩（記録あり ${nights.filter(Boolean).length} 晩）を sleep.js に書いた`);
