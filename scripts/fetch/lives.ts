@@ -1,7 +1,7 @@
 // Notion の Lives（今まで行ったライブの記録）を取ってきて lives.js に書き出す。
-// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch-posts.mjs と同じ）。
+// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch/posts.ts と同じ）。
 // 公式の API ではないので、Notion 側が変わると取れなくなることがある。そのときは前日の lives.js のまま残る。
-//   使い方: node scripts/fetch-lives.mjs [最近のライブの件数] [よく行くアーティストの数]
+//   使い方: node scripts/fetch/lives.ts [最近のライブの件数] [よく行くアーティストの数]
 import { writeFileSync } from "node:fs";
 
 const SITE = "https://abstracted-lancer-5f0.notion.site";
@@ -55,7 +55,7 @@ const thisYear = Number(lives[0].date.slice(0, 4));
 const firstYear = Number(lives[lives.length - 1].date.slice(0, 4));
 const perYear = new Map();
 for (const { date } of lives) perYear.set(Number(date.slice(0, 4)), (perYear.get(Number(date.slice(0, 4))) || 0) + 1);
-const years = [];
+const years: [number, number][] = [];
 for (let y = firstYear; y <= thisYear; y++) years.push([y, perYear.get(y) || 0]);
 
 // よく行くアーティスト（本数の多い順。同じなら最近行ったほうを先に）
@@ -66,7 +66,7 @@ const top = [...seen].sort((x, y) => y[1] - x[1]).slice(0, topCount).map(([name,
 // 最近のライブ。カバー写真（その日に撮ったもの）があれば公開サイトの画像の入口を使う（この URL は変わらない）
 const recent = lives.slice(0, count).map(({ b, date }) => {
   const cover = b.format?.page_cover;
-  const live = {
+  const live: { title: string, url: string, date: string, artists: string[], venue: string, image?: string, position?: number } = {
     title: text(b.properties?.title).trim() || "（無題）",
     url: `${SITE}/${b.id.replaceAll("-", "")}`,
     date,
@@ -81,7 +81,7 @@ const recent = lives.slice(0, count).map(({ b, date }) => {
   return live;
 });
 
-writeFileSync(new URL("../lives.js", import.meta.url),
-  "// scripts/fetch-lives.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../lives.js", import.meta.url),
+  "// scripts/fetch/lives.ts が生成。手で編集しない。\n" +
   `window.LIVES = ${JSON.stringify({ url: LIST, total: lives.length, years, top, lives: recent }, null, 2)};\n`);
 console.log(`ライブ ${lives.length} 本（最近の ${recent.length} 本）を lives.js に書いた`);

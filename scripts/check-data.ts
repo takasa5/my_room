@@ -1,5 +1,5 @@
 // data.js の形が index.html と scene.ts の期待どおりかを確かめる。
-// ブラウザも外部への通信も使わない。リンク先が開けるかは見ない（Notion のリンクは scripts/check-links.mjs が見る）。
+// ブラウザも外部への通信も使わない。リンク先が開けるかは見ない（Notion のリンクは scripts/check-links.ts が見る）。
 //   node scripts/check-data.ts
 import fs from "node:fs";
 import path from "node:path";

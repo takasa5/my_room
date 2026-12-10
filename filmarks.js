@@ -1,4 +1,4 @@
-// scripts/fetch-filmarks.mjs が生成。手で編集しない。
+// scripts/fetch/filmarks.ts が生成。手で編集しない。
 window.FILMARKS = {
   "user": "tks5",
   "works": [

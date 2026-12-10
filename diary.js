@@ -1,4 +1,4 @@
-// scripts/fetch-diary.mjs が生成。手で編集しない。
+// scripts/fetch/diary.ts が生成。手で編集しない。
 window.DIARY = {
   "url": "https://abstracted-lancer-5f0.notion.site/18d8baf3c04b805e985edbd3783acc22?v=18d8baf3c04b8086ac9a000cfd4fe4d2",
   "pages": [

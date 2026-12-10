@@ -1,4 +1,4 @@
-// scripts/fetch-posts.mjs が生成。手で編集しない。
+// scripts/fetch/posts.ts が生成。手で編集しない。
 window.POSTS = {
   "url": "https://abstracted-lancer-5f0.notion.site/eb09df3ad61a4adea8765eea005cacbe",
   "posts": [

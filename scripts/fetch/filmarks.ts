@@ -1,7 +1,7 @@
 // Filmarks のマーク（観た作品）を取ってきて filmarks.js に書き出す。
 // Filmarks には公開 API がなく、ページにも CORS / JSONP がないのでブラウザからは直接読めない。
 // 代わりに GitHub Actions（または手元）でこのスクリプトを動かし、結果を静的ファイルとして置く。
-//   使い方: node scripts/fetch-filmarks.mjs [ユーザー名] [件数]
+//   使い方: node scripts/fetch/filmarks.ts [ユーザー名] [件数]
 import { writeFileSync } from "node:fs";
 
 const user = process.argv[2] || "tks5";
@@ -12,7 +12,7 @@ const res = await fetch(`https://filmarks.com/users/${encodeURIComponent(user)}`
 if (!res.ok) throw new Error(`Filmarks: HTTP ${res.status}`);
 const html = await res.text();
 
-const works = [];
+const works: { url: string, title: string, image: string, rating: number | null }[] = [];
 for (const card of html.split('class="c-content-card"').slice(1)) {
   const a = card.match(/<a class="c-content__jacket" href="([^"#]+)[^"]*"><img alt="([^"]*)" src="([^"]+)"/);
   if (!a) continue;
@@ -27,7 +27,7 @@ for (const card of html.split('class="c-content-card"').slice(1)) {
 }
 if (!works.length) throw new Error("作品が 1 件も取れなかった（ページ構造が変わった？）");
 
-writeFileSync(new URL("../filmarks.js", import.meta.url),
-  "// scripts/fetch-filmarks.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../filmarks.js", import.meta.url),
+  "// scripts/fetch/filmarks.ts が生成。手で編集しない。\n" +
   `window.FILMARKS = ${JSON.stringify({ user, works }, null, 2)};\n`);
 console.log(`${works.length} 件を filmarks.js に書いた`);

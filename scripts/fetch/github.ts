@@ -1,7 +1,7 @@
 // GitHub の草（直近の活動）と、最近いじったリポジトリを取ってきて github.js に書き出す。
 // 草は GraphQL API でしか取れず、API にはトークンが要るのでブラウザからは読めない。
 // 代わりに GitHub Actions（または手元）でこのスクリプトを動かし、結果を静的ファイルとして置く。
-//   使い方: GITHUB_TOKEN=... node scripts/fetch-github.mjs [ユーザー名] [リポジトリの件数] [草の週数]
+//   使い方: GITHUB_TOKEN=... node scripts/fetch/github.ts [ユーザー名] [リポジトリの件数] [草の週数]
 //   手元なら GITHUB_TOKEN=$(gh auth token) でよい
 import { writeFileSync } from "node:fs";
 
@@ -58,7 +58,7 @@ const out = {
   levels: days.map((d) => LEVELS[d.contributionLevel] ?? 0),
   repos,
 };
-writeFileSync(new URL("../github.js", import.meta.url),
-  "// scripts/fetch-github.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../github.js", import.meta.url),
+  "// scripts/fetch/github.ts が生成。手で編集しない。\n" +
   `window.GITHUB = ${JSON.stringify(out, null, 2).replace(/"levels": \[[^\]]*\]/, `"levels": ${JSON.stringify(out.levels)}`)};\n`);
 console.log(`草 ${days.length} 日分とリポジトリ ${repos.length} 件を github.js に書いた`);

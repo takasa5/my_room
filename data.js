@@ -25,13 +25,13 @@ window.ROOM_DATA = {
       image: "https://spotify-recently-played.jeffreyca.workers.dev/svg?user=31ygta77bna6yas5r6kxch7nlxfm&theme=nord&width=450&username=off&footer=wave",
       imageSize: [450, 362],                       // 画像の縦横（届くまでの枠の大きさ。ずれても届けば本来の大きさになる）
       imageLink: "https://www.last.fm/user/tixino",  // 画像を押すと開くページ（last.fm）
-      // 画像の横に出す「行ったライブ」（Notion の Lives）。中身は lives.js（scripts/fetch-lives.mjs が生成）
+      // 画像の横に出す「行ったライブ」（Notion の Lives）。中身は lives.js（scripts/fetch/lives.ts が生成）
       lives: true
     },
     papers: {
       title: "📮 Posts",
       links: [{ label: "Posts", url: "https://abstracted-lancer-5f0.notion.site/eb09df3ad61a4adea8765eea005cacbe" }],
-      // パネルに出す「新しい投稿」。中身は posts.js（scripts/fetch-posts.mjs が生成）
+      // パネルに出す「新しい投稿」。中身は posts.js（scripts/fetch/posts.ts が生成）
       posts: true
     },
     mug: {
@@ -51,31 +51,31 @@ window.ROOM_DATA = {
     poster: {
       title: "🎬 Movie",
       links: [{ label: "Movie", url: "https://abstracted-lancer-5f0.notion.site/9ab4d8a8b82f454ebe987e7d19c9bf75" }],
-      // パネルに出す「最近観た映画」のポスター（Filmarks）。中身は filmarks.js（scripts/fetch-filmarks.mjs が生成）
+      // パネルに出す「最近観た映画」のポスター（Filmarks）。中身は filmarks.js（scripts/fetch/filmarks.ts が生成）
       filmarks: true
     },
     computer: {
       title: "💻 Developments",
       links: [{ label: "Developments", url: "https://abstracted-lancer-5f0.notion.site/1db9e26d46c6417da13ade7ddeca6691" }],
-      // パネルに出す GitHub の草と、最近いじったリポジトリのカード画像。中身は github.js（scripts/fetch-github.mjs が生成）
+      // パネルに出す GitHub の草と、最近いじったリポジトリのカード画像。中身は github.js（scripts/fetch/github.ts が生成）
       github: true
     },
     diary: {
       title: "📓 Paper Diary",
       links: [{ label: "Paper Diary", url: "https://abstracted-lancer-5f0.notion.site/18d8baf3c04b8062841fca772ac82592" }],
-      // パネルに出す日記のページの写真（見開きで 2 枚ずつ、ページ送りできる）。中身は diary.js（scripts/fetch-diary.mjs が生成）
+      // パネルに出す日記のページの写真（見開きで 2 枚ずつ、ページ送りできる）。中身は diary.js（scripts/fetch/diary.ts が生成）
       diary: true
     },
     clock: {
       title: "😴 Sleep",
       // 対応する Notion ページはないので links は書かない（一覧のカードはパネルを開く）
-      // パネルに出す直近 26 週の入眠・起床。中身は sleep.js（scripts/fetch-sleep.mjs が生成）
+      // パネルに出す直近 26 週の入眠・起床。中身は sleep.js（scripts/fetch/sleep.ts が生成）
       sleep: true
     },
     window: {
       title: "📍 Check-ins",
       // 対応する Notion ページはないので links は書かない
-      // パネルに出す直近 1 週間の写真付きチェックイン（Swarm）。中身は checkins.js（scripts/fetch-checkins.mjs が生成）
+      // パネルに出す直近 1 週間の写真付きチェックイン（Swarm）。中身は checkins.js（scripts/checkins/fetch.ts が生成）
       checkins: true,
       // パネルの下に出す「Swarm でフォローする」リンク（プロフィールの共有リンク）。一覧のカードはパネルを開いたままにしたいので links には入れない
       swarm: "https://app.foursquare.com/share/profile/123588998"

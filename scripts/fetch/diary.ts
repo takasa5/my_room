@@ -1,7 +1,7 @@
 // Notion の Paper Diary（紙の日記を 1 ページずつ撮った写真のギャラリー）を取ってきて diary.js に書き出す。
-// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch-posts.mjs と同じ）。
+// 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む（fetch/posts.ts と同じ）。
 // 公式の API ではないので、Notion 側が変わると取れなくなることがある。そのときは前日の diary.js のまま残る。
-//   使い方: node scripts/fetch-diary.mjs [画像の幅（px）]
+//   使い方: node scripts/fetch/diary.ts [画像の幅（px）]
 import { writeFileSync } from "node:fs";
 
 const SITE = "https://abstracted-lancer-5f0.notion.site";
@@ -63,12 +63,12 @@ async function firstImage(page) {
   }
   return null;
 }
-const images = [];
+const images: any[] = [];
 for (let i = 0; i < pages.length; i += 5) {
   images.push(...await Promise.all(pages.slice(i, i + 5).map(({ b }) => firstImage(b))));
 }
 
-const entries = [];
+const entries: { title: string, url: string, date: string, image: string, ratio: number }[] = [];
 pages.forEach(({ b, start }, i) => {
   const img = images[i];
   const src = img && (img.format?.display_source || text(img.properties?.source));
@@ -86,7 +86,7 @@ pages.forEach(({ b, start }, i) => {
 });
 if (!entries.length) throw new Error("Notion: 日記のページが 1 件も取れなかった");
 
-writeFileSync(new URL("../diary.js", import.meta.url),
-  "// scripts/fetch-diary.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../diary.js", import.meta.url),
+  "// scripts/fetch/diary.ts が生成。手で編集しない。\n" +
   `window.DIARY = ${JSON.stringify({ url: LIST, pages: entries }, null, 2)};\n`);
 console.log(`日記 ${entries.length} ページを diary.js に書いた`);

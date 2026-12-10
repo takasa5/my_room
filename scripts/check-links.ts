@@ -1,8 +1,8 @@
 // ページに載せている公開 Notion サイト（*.notion.site）へのリンクが、ログインなしで開けるかを確かめる。
 // Notion サイトは画面を JavaScript で描くので、公開していないページでも HTTP 200 が返り、ステータスでは見分けられない。
 // そこで、公開サイトが使う API（syncRecordValuesMain）にトークンなしでページを問い合わせる。
-// 公開していない・削除したページはブロックの中身が返ってこない（fetch-lives.mjs などと同じ非公式の API）。
-//   使い方: node scripts/check-links.mjs [壊れたリンクの一覧を書き出すファイル]
+// 公開していない・削除したページはブロックの中身が返ってこない（scripts/fetch/lives.ts などと同じ非公式の API）。
+//   使い方: node scripts/check-links.ts [壊れたリンクの一覧を書き出すファイル]
 // 終了コード: 0 = すべて開ける / 1 = 開けないリンクがある（一覧を書き出す） / 2 = 確かめられなかった（通信の失敗など）
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
@@ -13,7 +13,7 @@ const report = process.argv[2];
 // 画像（/image/...）はページではないので見ない
 const files = readdirSync(root).filter((f) => f.endsWith(".js") || f === "index.html").sort();
 const URL_RE = /https:\/\/([a-z0-9-]+\.notion\.site)\/(?!image\/)[^\s"'`<>?#]*?([0-9a-f]{32})(?=[\s"'`<>?#]|$)/g;
-const links = new Map();   // ブロックの ID（ハイフン付き）→ { host, url, files }
+const links = new Map<string, { host: string, url: string, files: Set<string> }>();   // ブロックの ID（ハイフン付き）→ { host, url, files }
 for (const f of files) {
   for (const m of readFileSync(new URL(f, root), "utf8").matchAll(URL_RE)) {
     const hex = m[2];
@@ -31,7 +31,7 @@ if (!links.size) {
 // recordMap の値は { value: {...} } か { value: { value: {...} } } のどちらかで来る
 const unwrap = (r) => (r && r.value && r.value.value) || (r && r.value);
 
-const broken = [];
+const broken: { url: string, host: string, files: Set<string> }[] = [];
 const byHost = Map.groupBy([...links], ([, l]) => l.host);
 try {
   for (const [host, entries] of byHost) {
@@ -52,7 +52,7 @@ try {
     }
   }
 } catch (e) {
-  console.error(`Error: リンクを確かめられなかった: ${/** @type {Error} */ (e).message}`);
+  console.error(`Error: リンクを確かめられなかった: ${(e as Error).message}`);
   process.exit(2);
 }
 

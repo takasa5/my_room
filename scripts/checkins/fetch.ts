@@ -3,11 +3,11 @@
 // Foursquare の v2 API（users/self/checkins）を、Secret の FOURSQUARE_TOKEN（期限のないアクセストークン）で読む。
 // 公開リポジトリに載るので、出すのは 日付・場所の名前・カテゴリ・市区町村・写真 だけにする
 // （緯度経度・住所・時刻・一言・一緒にいた人は出さない）。取った中身はログに出さない。
-// 環境変数 CHECKINS_EXCLUDE_PLACES に並べた市区町村でのチェックインは、件数にも数えずに捨てる（書き方は checkins-exclude.mjs）。
-//   使い方: FOURSQUARE_TOKEN=… [CHECKINS_EXCLUDE_PLACES=…] node scripts/fetch-checkins.mjs [日数]
+// 環境変数 CHECKINS_EXCLUDE_PLACES に並べた市区町村でのチェックインは、件数にも数えずに捨てる（書き方は exclude.ts）。
+//   使い方: FOURSQUARE_TOKEN=… [CHECKINS_EXCLUDE_PLACES=…] node scripts/checkins/fetch.ts [日数]
 //   FOURSQUARE_JSON=<users/self/checkins の応答の JSON> を渡すと、取りに行かずにそれを使う（手元で形を確かめる用）
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseExcludes, isExcluded } from "./checkins-exclude.mjs";
+import { parseExcludes, isExcluded, type Location } from "./exclude.ts";
 
 const days = Number(process.argv[2]) || 7;
 const API = "https://api.foursquare.com/v2";
@@ -37,7 +37,7 @@ const dateOf = (c) => new Date((c.createdAt + (c.timeZoneOffset || 0) * 60) * 10
 
 // 市区町村。city が「東京」のように都道府県と同じ粒度で入っていることがあるので、
 // そのときは formattedAddress の「港区, 東京都」の行から取る。海外は「都市, 国」
-function placeOf(loc = {}) {
+function placeOf(loc: Location = {}) {
   if (loc.cc && loc.cc !== "JP") return [loc.city || loc.state, loc.country].filter(Boolean).join(", ");
   const line = (loc.formattedAddress || []).find((l) => loc.state && l.endsWith(", " + loc.state));
   const city = line ? line.slice(0, -(", " + loc.state).length) : loc.city;
@@ -64,8 +64,8 @@ const checkins = recent
     };
   });
 
-writeFileSync(new URL("../checkins.js", import.meta.url),
-  "// scripts/fetch-checkins.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../checkins.js", import.meta.url),
+  "// scripts/checkins/fetch.ts が生成。手で編集しない。\n" +
   "// days 日間のチェックインの数（count）と、そのうち写真を付けたもの（checkins。新しい順）\n" +
   `window.CHECKINS = ${JSON.stringify({ days, count: recent.length, checkins }, null, 2)};\n`);
 console.log(`直近 ${days} 日のチェックイン ${recent.length} 件（写真付き ${checkins.length} 件）を checkins.js に書いた`);

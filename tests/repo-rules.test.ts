@@ -12,15 +12,19 @@ const autoFix = read(".github/workflows/auto-fix-update-data.yml");
 // update-data.yml の matrix（name・file・run の 3 行ずつ）
 const matrix = [...updateData.matchAll(/- name: (.+)\n\s+file: (.+)\n\s+run: (.+)/g)]
   .map(([, name, file, run]) => ({ name, file, run: run.trim() }));
-const fetchScripts = readdirSync(new URL("../scripts/", import.meta.url)).filter((f) => /^fetch-.+\.mjs$/.test(f));
+// 取得スクリプト。scripts/fetch/ は自動修正が直してよいもの、scripts/checkins/fetch.ts は人だけが直すもの
+const fetchScripts = [
+  ...readdirSync(new URL("../scripts/fetch/", import.meta.url)).map((f) => `scripts/fetch/${f}`),
+  "scripts/checkins/fetch.ts",
+];
 
 test("update-data.yml の matrix が読める", () => {
   assert.ok(matrix.length > 0, "matrix の書き方が変わった？（このテストの読み方も直す）");
 });
 
-test("scripts/fetch-*.mjs は、どれも update-data.yml で毎日動かす", () => {
+test("取得スクリプトは、どれも update-data.yml で毎日動かす", () => {
   for (const f of fetchScripts) {
-    assert.ok(matrix.some((m) => m.run.startsWith(`node scripts/${f} `) || m.run === `node scripts/${f}`), `${f} が update-data.yml の matrix にない`);
+    assert.ok(matrix.some((m) => m.run.startsWith(`node ${f} `) || m.run === `node ${f}`), `${f} が update-data.yml の matrix にない`);
   }
 });
 
@@ -34,17 +38,23 @@ test("取得したファイルは、生成物の印が付き、公開物（build
 
 test("auto-fix が試す取得コマンドは、update-data.yml の matrix と引数まで同じ", () => {
   const runs = new Set(matrix.map((m) => m.run));
-  const used = [...autoFix.matchAll(/node scripts\/fetch-[\w-]+\.mjs[^)`|\n]*/g)].map(([cmd]) => cmd.trim().replace(/、$/, ""));
+  const used = [...autoFix.matchAll(/node scripts\/(?:fetch\/\w+|checkins\/fetch)\.ts[^)`|\n]*/g)].map(([cmd]) => cmd.trim().replace(/、$/, ""));
   assert.ok(used.length > 0, "auto-fix-update-data.yml から取得コマンドが読めない");
   for (const cmd of used) assert.ok(runs.has(cmd), `auto-fix-update-data.yml の「${cmd}」が update-data.yml の matrix にない（verify・diagnose の取得コマンドは matrix と引数まで揃える）`);
 });
 
-test("auto-fix の peek.mjs が繋ぐ先と、サンドボックスが通す先が同じ", () => {
+test("自動修正が差分を取るのも当てるのも scripts/fetch/ だけで、scripts/checkins/ は含めない", () => {
+  assert.match(autoFix, /git diff -- scripts\/fetch\/ > /, "auto-fix-update-data.yml の Save patch が scripts/fetch/ の差分を取っていない");
+  assert.ok(read("scripts/auto-fix/apply-patch.sh").includes("grep -vxE 'scripts/fetch/[a-z]+\\.ts'"), "apply-patch.sh が scripts/fetch/ のファイルだけを許していない");
+  assert.doesNotMatch(autoFix, /node scripts\/checkins\//, "自動修正の Claude に scripts/checkins/ を動かさせない（Secret が要り、公開してよい範囲を決める所）");
+});
+
+test("auto-fix の peek.ts が繋ぐ先と、サンドボックスが通す先が同じ", () => {
   const list = (s) => [...s.matchAll(/"([^"]+)"/g)].map(([, h]) => h).sort();
-  const hosts = read("scripts/auto-fix/peek.mjs").match(/const HOSTS = new Set\(\[(.*?)\]\)/)?.[1];
+  const hosts = read("scripts/auto-fix/peek.ts").match(/const HOSTS = new Set\(\[(.*?)\]\)/)?.[1];
   const domains = autoFix.match(/"allowedDomains": \[(.*?)\]/)?.[1];
   assert.ok(hosts && domains, "HOSTS か allowedDomains が読めない");
-  assert.deepEqual(list(hosts), list(domains), "scripts/auto-fix/peek.mjs の HOSTS と auto-fix-update-data.yml の allowedDomains を揃える（取得先を増やしたら両方に足す）");
+  assert.deepEqual(list(hosts), list(domains), "scripts/auto-fix/peek.ts の HOSTS と auto-fix-update-data.yml の allowedDomains を揃える（取得先を増やしたら両方に足す）");
 });
 
 test("フォントは自前で配信し、Google Fonts を読まない", () => {

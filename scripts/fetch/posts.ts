@@ -2,7 +2,7 @@
 // 公開している Notion サイト（*.notion.site）が使う API を、トークンなしで読む。
 // ブラウザから直接は読めない（CORS）ので、GitHub Actions（または手元）でこのスクリプトを動かし、結果を静的ファイルとして置く。
 // 公式の API ではないので、Notion 側が変わると取れなくなることがある。そのときは前日の posts.js のまま残る。
-//   使い方: node scripts/fetch-posts.mjs [件数]
+//   使い方: node scripts/fetch/posts.ts [件数]
 import { writeFileSync } from "node:fs";
 
 const SITE = "https://abstracted-lancer-5f0.notion.site";
@@ -64,7 +64,7 @@ const posts = ids
   }));
 if (!posts.length) throw new Error("Notion: 公開済みの投稿が 1 件も取れなかった");
 
-writeFileSync(new URL("../posts.js", import.meta.url),
-  "// scripts/fetch-posts.mjs が生成。手で編集しない。\n" +
+writeFileSync(new URL("../../posts.js", import.meta.url),
+  "// scripts/fetch/posts.ts が生成。手で編集しない。\n" +
   `window.POSTS = ${JSON.stringify({ url: LIST, posts }, null, 2)};\n`);
 console.log(`投稿 ${posts.length} 件を posts.js に書いた`);

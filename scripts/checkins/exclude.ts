@@ -1,4 +1,4 @@
-// 指定した市区町村でのチェックインを checkins.js に出さないための判定。fetch-checkins.mjs が使う。
+// 指定した市区町村でのチェックインを checkins.js に出さないための判定。fetch.ts が使う。
 // 除外する市区町村は、住んでいる場所の手がかりになるので、リポジトリには書かない。
 // 環境変数 CHECKINS_EXCLUDE_PLACES（Actions では同じ名前の Secret）で渡す。
 //   - 1 件ごとに改行かカンマ（, 、）で区切る。例: "サンプル区,ダミー市"
@@ -15,7 +15,10 @@ export function parseExcludes(value = "") {
 }
 
 // venue.location が条件のどれかに当たるか
-export function isExcluded(loc = {}, excludes = []) {
+// Foursquare の venue.location のうち、ここで見るもの
+export type Location = { state?: string, city?: string, address?: string, formattedAddress?: string[], cc?: string, country?: string };
+
+export function isExcluded(loc: Location = {}, excludes: string[][] = []) {
   if (!excludes.length) return false;
   const text = [loc.state, loc.city, loc.address, ...(loc.formattedAddress || [])]
     .filter((s) => typeof s === "string").map((s) => norm(s).replace(/\s+/g, "")).join("\n");
