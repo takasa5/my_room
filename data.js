@@ -75,7 +75,7 @@ window.ROOM_DATA = {
     window: {
       title: "📍 Check-ins",
       // 対応する Notion ページはないので links は書かない
-      // パネルに出す直近 1 週間の写真付きチェックイン（Swarm）。中身は checkins.js（scripts/checkins/fetch.ts が生成）
+      // パネルに出す直近 1 週間のチェックインの数と、写真付きチェックインの新しいもの 6 件（Swarm）。中身は checkins.js（scripts/checkins/fetch.ts が生成）
       checkins: true,
       // パネルの下に出す「Swarm でフォローする」リンク（プロフィールの共有リンク）。一覧のカードはパネルを開いたままにしたいので links には入れない
       swarm: "https://app.foursquare.com/share/profile/123588998"

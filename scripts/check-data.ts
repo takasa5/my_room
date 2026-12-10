@@ -251,7 +251,7 @@ function checkCheckins() {
   if (!isPosInt(ci.days)) fail("CHECKINS.days", "正の整数にする");
   if (!(Number.isInteger(ci.count) && ci.count >= 0)) fail("CHECKINS.count", "0 以上の整数にする");
   if (!Array.isArray(ci.checkins)) { fail("CHECKINS.checkins", "配列にする"); return; }
-  if (Number.isInteger(ci.count) && ci.checkins.length > ci.count) fail("CHECKINS.checkins", "count（その期間のチェックインの数）より多くしない");
+  if (ci.checkins.length > 6) fail("CHECKINS.checkins", "6 件までにする（scripts/checkins/fetch.ts の MAX_SHOWN。写真付きの新しいものだけ出す）");
   ci.checkins.forEach((c: Json, i: number) => {
     const cw = `CHECKINS.checkins[${i}]`;
     if (!isObj(c)) { fail(cw, "オブジェクトにする"); return; }

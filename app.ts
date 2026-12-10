@@ -305,7 +305,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     return box;
   }
 
-  // Check-ins（checkins.js）: 直近 1 週間の写真付きチェックインを、写真と場所のカードで並べる。
+  // Check-ins（checkins.js）: 見出しの数は直近 1 週間のチェックインの数。写真付きのチェックインは、その週に限らず新しいものから（最大 6 件）写真と場所のカードで並べる。
   // 写真が何枚もあるチェックインは、写真を押すと次の写真へ（最後の次は最初）。swarm があれば下にフォローへのリンクを出す
   function checkinsPart(ci: Json, swarm: Json) {
     const followLink = () => {
@@ -322,7 +322,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     box.querySelector(".checkins-head b")!.textContent = ci.count;
     if (!ci.checkins.length) {
       const p = document.createElement("p");
-      p.className = "empty"; p.textContent = "この 1 週間は写真付きのチェックインがありません";
+      p.className = "empty"; p.textContent = "写真付きのチェックインはまだありません";
       box.append(p);
       if (swarm) box.append(followLink());
       return box;
