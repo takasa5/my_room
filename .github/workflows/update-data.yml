@@ -7,7 +7,7 @@ name: Update data
 
 on:
   schedule:
-    - cron: "0 20 * * *"   # 毎日 5:00 JST
+    - cron: "17 20 * * *"  # 毎日 5:17 JST（毎時 0 分は GitHub の定時実行が混んで遅れやすいので、半端な分にする）
   workflow_dispatch:        # Actions 画面から手動でも動かせる
 
 permissions:
