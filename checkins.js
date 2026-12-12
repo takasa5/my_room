@@ -2,8 +2,56 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 23,
+  "count": 20,
   "checkins": [
+    {
+      "date": "2026-12-12",
+      "venue": "バーミヤン",
+      "category": "中華料理店",
+      "place": "東京都 武蔵野市",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_lZbvMDS2JaybyiQO_9Tlk-0zYcT3-e5t05Yk4kaxzD4.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "venue": "アルトゴット",
+      "category": "スカンジナビア料理店",
+      "place": "東京都 武蔵野市",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_R1gnQRrATXVAR34WE-6LRESXxBMy7Cnnj1aor1VsgeY.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_0Z9353FA9QlkXRyoa4TYev8F69mQEjaaJPfHznosIi8.jpg",
+          "ratio": 1.332
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_HX9r0K11nb2a6jYdLFeWTh2Adw3mgj703izFw03uqSo.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_9FYPCH9F-RK9W-q6zlJQ8loj1Fw_JhCWlVSE-9hYOZU.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_P6iyNPkcVRDHGBhYY9UozHfOshXw-dAcD9nP2qSCO2s.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_KBYN-q8boqHRFwC42dfv-kyH6mmcFE6Fb9-Z2zHetb8.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_Fkgw-7dnQfgKRRSHpjPl76zUBklQ1kcfoiu9fdD2yTE.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
     {
       "date": "2026-12-09",
       "venue": "新橋駅",
@@ -72,34 +120,6 @@ window.CHECKINS = {
       "photos": [
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_5IBvk8OZyQ2hX7A-jbj0m7P7N5aErtQNtPsemn0XC84.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-05",
-      "venue": "Godiva Cafe",
-      "category": "カフェ",
-      "place": "東京都",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_YGsvCMiydvA2v0T1nTc2NcDXFEx4MX1ufE635VZx3qU.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_F9UnXmCALcOkhzVBM4nkQbtHz-Hvh6tg9i3CZK-sAnE.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-05",
-      "venue": "マロニエゲート銀座1",
-      "category": "ショッピングモール",
-      "place": "東京都",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_6iLyGLUUBG3ZwmCF0a_KYg_4J7iqc_yrGQ5UuOCAs3c.jpg",
           "ratio": 0.751
         }
       ]
