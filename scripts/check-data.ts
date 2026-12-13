@@ -43,7 +43,7 @@ if (!isObj(data)) {
     for (const [id, it] of Object.entries(data.items)) {
       const w = `items.${id}`;
       if (!isObj(it)) { fail(w, "オブジェクトにする"); continue; }
-      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins", "swarm"]);
+      checkKeys(w, it, ["title", "links", "image", "imageSize", "imageAlt", "imageLink", "booklog", "filmarks", "github", "posts", "diary", "sleep", "lives", "likes", "checkins", "swarm"]);
 
       // 押しても反応しない家具にならないよう、scene.ts に同じ id の家具があること
       if (!sceneIds.has(id)) fail(w, `scene.ts に id "${id}" の家具がない`);
@@ -71,6 +71,8 @@ if (!isObj(data)) {
         const s = it.imageSize;
         if (!Array.isArray(s) || s.length !== 2 || !s.every(isPosInt)) fail(`${w}.imageSize`, "[幅, 高さ] の正の整数 2 つにする");
       }
+      if ("image" in it && !isText(it.imageAlt)) fail(`${w}.imageAlt`, "画像の代わりに読み上げる文を書く");
+      if ("imageAlt" in it && !("image" in it)) fail(`${w}.imageAlt`, "image がないのに書いてある");
       if ("imageLink" in it) {
         if (!("image" in it)) fail(`${w}.imageLink`, "image がないのに書いてある");
         if (!isHttps(it.imageLink)) fail(`${w}.imageLink`, "https:// の URL にする");

@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       if (hasLives) { music.className = "music"; extra.append(music); }
       if (it.image) {
         const img = imageFor(it.image, it.imageSize);
-        img.alt = "最近聴いた曲";
+        img.alt = it.imageAlt || "";
         if (it.imageLink) {                  // 画像を押すと別タブでそのページへ
           const a = document.createElement("a");
           a.href = it.imageLink; a.target = "_blank"; a.rel = "noopener";
