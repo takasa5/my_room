@@ -24,6 +24,7 @@ window.ROOM_DATA = {
       // パネルに出す「最近聴いた曲」（Spotify）
       image: "https://spotify-recently-played.jeffreyca.workers.dev/svg?user=31ygta77bna6yas5r6kxch7nlxfm&theme=nord&width=450&username=off&footer=wave",
       imageSize: [450, 362],                       // 画像の縦横（届くまでの枠の大きさ。ずれても届けば本来の大きさになる）
+      imageAlt: "最近聴いた曲",                     // 画像の代わりに読み上げる文
       imageLink: "https://www.last.fm/user/tixino",  // 画像を押すと開くページ（last.fm）
       // 画像の横に出す「行ったライブ」（Notion の Lives）。中身は lives.js（scripts/fetch/lives.ts が生成）
       lives: true
@@ -42,7 +43,14 @@ window.ROOM_DATA = {
     },
     console: {
       title: "🎮 Games",
-      links: [{ label: "Games", url: "https://abstracted-lancer-5f0.notion.site/b90f257a35244fa2bbb64ab8977486cd" }]
+      links: [{ label: "Games", url: "https://abstracted-lancer-5f0.notion.site/b90f257a35244fa2bbb64ab8977486cd" }],
+      // パネルに出す「よく遊んだゲーム」（Steam Widget）
+      image: "https://steam-widget.com/widget/img?id=76561199209336122&gameList=TOP_GAMES_TOTAL",
+      imageSize: [1800, 1200],
+      imageAlt: "Steam でよく遊んだゲーム",
+      imageLabel: "STEAM",                          // 画像の上の小さな見出し（imageNote はその右に添える一言）
+      imageNote: "most played",
+      imageLink: "https://steamcommunity.com/profiles/76561199209336122"   // 画像を押すと開くページ（Steam のプロフィール）
     },
     calendar: {
       title: "📜 History",

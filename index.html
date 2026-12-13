@@ -113,6 +113,8 @@
   .panel-body a::before { content: "> "; color: var(--hot); }
   .panel-body a:hover, .panel-body a:focus-visible { border-color: var(--hot); color: var(--hot); }
   .panel-body img { display: block; max-width: 100%; height: auto; margin-top: 14px; border-radius: 4px; }
+  .panel-body .image-head { margin-top: 14px; }
+  .panel-body .image-head + a.image-link img, .panel-body .image-head + img { margin-top: 6px; }
   .panel-body a.image-link { display: block; border: none; padding: 0; }
   .panel-body a.image-link::before { content: none; }
   .panel-body a.image-link:hover img, .panel-body a.image-link:focus-visible img { outline: 1px solid var(--hot); outline-offset: 2px; }
@@ -180,10 +182,10 @@
   /* 縦に積んだときも LIVES と横幅をそろえる（Spotify の画像は SVG なので広げてもにじまない） */
   .panel-body .music > .image-link img, .panel-body .music > img { margin-top: 0; width: 100%; }
   @media (min-width: 780px) { .panel-body .music { grid-template-columns: minmax(0, 450px) minmax(0, 1fr); } }
-  .panel-body .lives-head { display: flex; align-items: baseline; gap: 8px; }
-  .panel-body .lives-head small { font-size: 10px; color: var(--muted); letter-spacing: .12em; margin-right: auto; }
+  .panel-body .lives-head, .panel-body .image-head { display: flex; align-items: baseline; gap: 8px; }
+  .panel-body .lives-head small, .panel-body .image-head small { font-size: 10px; color: var(--muted); letter-spacing: .12em; margin-right: auto; }
   .panel-body .lives-head b { font-size: 26px; line-height: 1; color: var(--hot); }
-  .panel-body .lives-head span { font-size: 11px; color: var(--muted); }
+  .panel-body .lives-head span, .panel-body .image-head span { font-size: 11px; color: var(--muted); }
   /* 年ごとの本数。棒の高さは --n / --max */
   .panel-body .years { display: flex; align-items: flex-end; gap: 2px; height: 34px; margin-top: 10px; }
   .panel-body .years i { flex: 1; min-height: 1px; height: calc(100% * var(--n) / var(--max)); background: #5a4526; border-radius: 1px 1px 0 0; }
