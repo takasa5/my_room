@@ -48,6 +48,8 @@ window.ROOM_DATA = {
       image: "https://steam-widget.com/widget/img?id=76561199209336122&gameList=TOP_GAMES_TOTAL",
       imageSize: [1800, 1200],
       imageAlt: "Steam でよく遊んだゲーム",
+      imageLabel: "STEAM",                          // 画像の上の小さな見出し（imageNote はその右に添える一言）
+      imageNote: "most played",
       imageLink: "https://steamcommunity.com/profiles/76561199209336122"   // 画像を押すと開くページ（Steam のプロフィール）
     },
     calendar: {

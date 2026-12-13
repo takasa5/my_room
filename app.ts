@@ -134,6 +134,14 @@ document.addEventListener("DOMContentLoaded", async function () {
       // ライブがあるときは、最近聴いた曲とライブを横に並べる箱に入れる
       const music = hasLives ? document.createElement("div") : extra;
       if (hasLives) { music.className = "music"; extra.append(music); }
+      if (it.image && it.imageLabel) {      // 画像の上に、ライブの頭と同じ形の小さな見出しを付ける（どこの画像かを書く）
+        const head = document.createElement("div");
+        head.className = "image-head";
+        head.innerHTML = "<small></small><span></span>";
+        head.querySelector("small")!.textContent = it.imageLabel;
+        head.querySelector("span")!.textContent = it.imageNote || "";
+        music.append(head);
+      }
       if (it.image) {
         const img = imageFor(it.image, it.imageSize);
         img.alt = it.imageAlt || "";
