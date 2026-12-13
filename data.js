@@ -46,6 +46,7 @@ window.ROOM_DATA = {
       links: [{ label: "Games", url: "https://abstracted-lancer-5f0.notion.site/b90f257a35244fa2bbb64ab8977486cd" }],
       // パネルに出す「よく遊んだゲーム」（Steam Widget）
       image: "https://steam-widget.com/widget/img?id=76561199209336122&gameList=TOP_GAMES_TOTAL",
+      imageSize: [1800, 1200],
       imageAlt: "Steam でよく遊んだゲーム",
       imageLink: "https://steamcommunity.com/profiles/76561199209336122"   // 画像を押すと開くページ（Steam のプロフィール）
     },
