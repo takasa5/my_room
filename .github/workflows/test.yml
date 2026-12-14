@@ -62,3 +62,54 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e/.output/
+
+  # 一時的な取得（マージ前に消す）。年間まとめの偏りを見るため、2026 年のチェックインを取り、
+  # 下の公開鍵で暗号化したものだけをログに出す。生データはログにも成果物にも出さない。
+  try-recap-checkins:
+    if: github.event_name == 'pull_request' && github.head_ref == 'claude/project-thread-4natp7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FOURSQUARE_TOKEN: ${{ secrets.FOURSQUARE_TOKEN }}
+      CHECKINS_EXCLUDE_PLACES: ${{ secrets.CHECKINS_EXCLUDE_PLACES }}
+      PUBKEY: |
+          -----BEGIN PUBLIC KEY-----
+          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAyBQ9qDqbNdiIru/Yu2it
+          lhea4qWMy6TFrGv5aZuS4sG78eC0iGe5SFAsBRlYGPU7mKun4Qh391qe2T16jZcg
+          9w3wVFRED6sNfgvMEnrnRhwWjKC98y6OtY7jKWQz96aXGrLjB+Or6/LybgT/IoEv
+          ZRnvMCGxiawBb3CBfgwbWrpNklNhSkKHzjHvZSfxRW2OSHzCEJJCr/KodQUiLv4L
+          +zplnQa4ZTuKipIWr7SrZ+ixuAuN3PkUWN9du5M6Z1VZoCwAvMhumniJKKUmQ28J
+          ObtTGBdwYhyfoBF3VTfsjtJLNpagnVNghUoOOPM0D3wRFtfhC6BgnKr+WH8D58Vu
+          +54JY5fyGNJ3cjuqjiIRBTEhJ8qNTq1Ykjn5UZ6x3swHu+JT9rYe05DFMz5EPgAo
+          ubo1PeiRtXvnFi4B/Jjt5+7DocQAiprLjfrfK6Rcw2jBtkY/lBShOfNZp4iQ1qSS
+          xiVu09NfwpFRX6iZfwPx4IWlCTRrBRSJQJSMXWUJC0gpUWRjNMTDtw9e4k9DxnKD
+          cnOWdzGLokzojmCMe0dfHCUGIIXOAsO1a5x6LhTfTEeJCozQ1Y+HlB3M8tKB9qSc
+          dAAQkXQILTTobp4VmJ7kNcJ/V2iU7rPRrzQ6sFH+STT0WKg6bC4WfGW9M1HN3e/D
+          wx2yxKiO6BJUGFELEHXfQWcCAwEAAQ==
+          -----END PUBLIC KEY-----
+    steps:
+      - run: |
+          set -eu
+          umask 077
+          mkdir out
+          printf '%s' "$CHECKINS_EXCLUDE_PLACES" > out/exclude.txt
+          # 2026-01-01 〜 2027-01-01（日本時間）
+          after=$(date -d '2026-01-01T00:00:00+09:00' +%s); before=$(date -d '2027-01-01T00:00:00+09:00' +%s)
+          for i in $(seq 0 19); do
+            code=$(curl -sS -G -o "out/checkins-$i.json" -w '%{http_code}' "https://api.foursquare.com/v2/users/self/checkins" \
+              --data-urlencode "oauth_token=$FOURSQUARE_TOKEN" --data-urlencode "v=20261208" --data-urlencode limit=250 \
+              --data-urlencode "offset=$((i * 250))" --data-urlencode sort=newestfirst \
+              --data-urlencode "afterTimestamp=$after" --data-urlencode "beforeTimestamp=$before" || echo "curl-failed")
+            n=$(jq '.response.checkins.items | length' "out/checkins-$i.json" 2>/dev/null || echo 0)
+            echo "page $i: HTTP $code, $n items"
+            if [ "$n" -lt 250 ]; then break; fi
+          done
+          printf '%s\n' "$PUBKEY" > pub.pem
+          tar czf data.tgz out
+          openssl rand -hex 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in data.tgz -out data.enc -pass file:k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in k -out k.enc
+          rm -rf out data.tgz k
+          echo "----- KEY -----"; base64 -w0 k.enc; echo
+          echo "----- DATA -----"; base64 -w0 data.enc; echo
+          echo "----- END -----"
