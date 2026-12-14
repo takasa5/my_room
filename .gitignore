@@ -5,3 +5,5 @@ node_modules/
 e2e/.output/
 _site/
 .auto-fix/
+# 手元だけで見る集計（scripts/recap/checkins-review.ts など。生の場所が入る）
+.local/

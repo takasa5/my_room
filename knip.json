@@ -5,6 +5,7 @@
     "scripts/*.ts",
     "scripts/fetch/*.ts",
     "scripts/checkins/fetch.ts",
+    "scripts/recap/*.ts",
     "scripts/auto-fix/*.ts",
     "tests/**/*.test.ts",
     "e2e/**/*.e2e.ts"

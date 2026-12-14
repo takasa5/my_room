@@ -57,6 +57,13 @@ test("auto-fix の peek.ts が繋ぐ先と、サンドボックスが通す先�
   assert.deepEqual(list(hosts), list(domains), "scripts/auto-fix/peek.ts の HOSTS と auto-fix-update-data.yml の allowedDomains を揃える（取得先を増やしたら両方に足す）");
 });
 
+test("手元用の集計（scripts/recap/checkins-review.ts）は、どの workflow でも動かさない", () => {
+  // 生の場所の一覧を書き出すので、Actions で動かすと成果物やログから漏れうる
+  for (const f of readdirSync(new URL("../.github/workflows/", import.meta.url))) {
+    assert.doesNotMatch(read(`.github/workflows/${f}`), /checkins-review/, `${f} が scripts/recap/checkins-review.ts を動かしている（手元だけで動かす）`);
+  }
+});
+
 test("フォントは自前で配信し、Google Fonts を読まない", () => {
   for (const file of FILES.filter((f) => /\.(html|js|css)$/.test(f))) {
     assert.doesNotMatch(read(sourceOf(file)), /fonts\.(googleapis|gstatic)\.com/, `${file} が Google Fonts を読んでいる（フォントは fonts/ から自前で配信する）`);
