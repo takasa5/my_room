@@ -62,3 +62,21 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e/.output/
+
+  # 一時的な下見（マージ前に消す）。年間まとめで読む公開ページ（Filmarks・ブクログ）の形を見るため、HTML をそのままログに出す。
+  try-recap-pages:
+    if: github.event_name == 'pull_request' && github.head_ref == 'claude/project-thread-4natp7'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          set -u
+          mkdir out
+          get() { code=$(curl -sS -A "Mozilla/5.0" -o "out/$1" -w '%{http_code}' "$2" || echo failed); echo "$1: HTTP $code, $(wc -c < "out/$1") bytes"; }
+          get fm1.html "https://filmarks.com/users/tks5"
+          get fm2.html "https://filmarks.com/users/tks5?page=2"
+          get bl.json "https://api.booklog.jp/v2/json/takasa5?status=3&count=30"
+          get bl.html "https://booklog.jp/users/takasa5/all?status=3"
+          tar czf p.tgz out
+          echo "----- DATA -----"; base64 -w0 p.tgz; echo
+          echo "----- END -----"
