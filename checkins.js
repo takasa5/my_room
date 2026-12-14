@@ -2,8 +2,20 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 24,
+  "count": 28,
   "checkins": [
+    {
+      "date": "2026-12-14",
+      "venue": "ラーメン あらしん",
+      "category": "ラーメン屋",
+      "place": "東京都 立川市",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_1s8MUmDwjgzkvKUeAiv3F5g9VI3GzAdznv4t7_gN3kg.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
     {
       "date": "2026-12-13",
       "venue": "壁の穴",
@@ -65,22 +77,6 @@ window.CHECKINS = {
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_dDkLvf0GPteDHhWXd5oZYjm-hVBXYlCZQdLE5dbkFvI.jpg",
           "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "ゴールデンターキン",
-      "category": "動物園の展示",
-      "place": "神奈川県 横浜市",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_2blZtx14gpQpq03M5M1DelVcWJ14Pk2CzScHQMEhC4U.jpg",
-          "ratio": 1.332
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_41QYqvADknwl6SzzcAuWynORTvk_IZaAKrU4mcydUEE.jpg",
-          "ratio": 1.332
         }
       ]
     }
