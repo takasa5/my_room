@@ -1,6 +1,7 @@
 // Google Health API（旧 Fitbit）の睡眠の記録を取ってきて sleep.js に書き出す。
 // API には本人の OAuth トークンが要るのでブラウザからは読めない。GitHub Actions（または手元）でこのスクリプトを動かし、結果を静的ファイルとして置く。
-//   使い方: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GOOGLE_HEALTH_REFRESH_TOKEN=... node scripts/fetch/sleep.ts [週数]
+//   使い方: GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GOOGLE_HEALTH_REFRESH_TOKEN=... node scripts/fetch/sleep.ts [週数] [書き出す先（既定は sleep.js）]
+//   書き出す先を変えるのは、年間まとめ（scripts/recap/sleep.ts）で 1 年分を取るとき
 //   トークンは takasa5/my_google_health の `deno task setup` で取ったもの（権限は googlehealth.sleep.readonly だけ）
 //
 // 公開リポジトリに置くので、出すものを絞る:
@@ -10,6 +11,7 @@
 import { writeFileSync } from "node:fs";
 
 const weeks = Number(process.argv[2]) || 26;
+const outPath = process.argv[3];
 const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret, GOOGLE_HEALTH_REFRESH_TOKEN: refreshToken } = process.env;
 if (!clientId || !clientSecret || !refreshToken) throw new Error("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_HEALTH_REFRESH_TOKEN がない");
 
@@ -90,8 +92,8 @@ for (let i = 0; i < weeks * 7; i++) {
 if (!nights.some(Boolean)) throw new Error("睡眠の記録が 1 晩分も取れなかった");
 
 const out = { weeks, start, nights };
-writeFileSync(new URL("../../sleep.js", import.meta.url),
+writeFileSync(outPath || new URL("../../sleep.js", import.meta.url),
   "// scripts/fetch/sleep.ts が生成。手で編集しない。\n" +
   "// nights[i] は start から i 日目の夜。[入眠, 起床, 睡眠時間]（分。入眠・起床はその夜の日付の 0:00 から。5 分単位）か、記録なしは null\n" +
   `window.SLEEP = ${JSON.stringify(out)};\n`);
-console.log(`${start} からの ${nights.length} 晩（記録あり ${nights.filter(Boolean).length} 晩）を sleep.js に書いた`);
+console.log(`${start} からの ${nights.length} 晩（記録あり ${nights.filter(Boolean).length} 晩）を書いた`);

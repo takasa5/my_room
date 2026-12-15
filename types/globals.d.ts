@@ -10,6 +10,7 @@ interface Window {
   CHECKINS: Json;
   LIKES: Json;
   LIKES_LAYOUT: Json;
+  RECAP?: Json;                                 // 年間まとめ（recap/<年>/*.js が足していく）
   // 計測（GoatCounter）。E2E では数えた中身を __counted に残す偽物に差し替える
   goatcounter?: { count: (vars: unknown) => void };
   __counted?: unknown[];
