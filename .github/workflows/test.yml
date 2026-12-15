@@ -73,10 +73,8 @@ jobs:
           set -u
           mkdir out
           get() { code=$(curl -sS -A "Mozilla/5.0" -o "out/$1" -w '%{http_code}' "$2" || echo failed); echo "$1: HTTP $code, $(wc -c < "out/$1") bytes"; }
-          get fm1.html "https://filmarks.com/users/tks5"
-          get fm2.html "https://filmarks.com/users/tks5?page=2"
-          get bl.json "https://api.booklog.jp/v2/json/takasa5?status=3&count=30"
-          get bl.html "https://booklog.jp/users/takasa5/all?status=3"
+          get rv1.html "https://filmarks.com/movies/125895/reviews/224549048"
+          get fm5.html "https://filmarks.com/users/tks5?page=5"
           tar czf p.tgz out
           echo "----- DATA -----"; base64 -w0 p.tgz; echo
           echo "----- END -----"
