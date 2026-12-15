@@ -62,19 +62,3 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e/.output/
-
-  # 一時的な下見（マージ前に消す）。年間まとめで読む公開ページ（Filmarks・ブクログ）の形を見るため、HTML をそのままログに出す。
-  try-recap-pages:
-    if: github.event_name == 'pull_request' && github.head_ref == 'claude/project-thread-4natp7'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: |
-          set -u
-          mkdir out
-          get() { code=$(curl -sS -A "Mozilla/5.0" -o "out/$1" -w '%{http_code}' "$2" || echo failed); echo "$1: HTTP $code, $(wc -c < "out/$1") bytes"; }
-          get rv1.html "https://filmarks.com/movies/125895/reviews/224549048"
-          get fm5.html "https://filmarks.com/users/tks5?page=5"
-          tar czf p.tgz out
-          echo "----- DATA -----"; base64 -w0 p.tgz; echo
-          echo "----- END -----"

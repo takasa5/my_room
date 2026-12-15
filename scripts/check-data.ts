@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import * as MD from "../md.ts";
+import { PREFS, PRIVATE_CATEGORY } from "./recap/summarize.ts";
 
 const root = path.join(import.meta.dirname, "..");
 const errors: string[] = [];
@@ -382,6 +383,75 @@ function checkLikes() {
     if (!(Number.isInteger(z) && z >= 0 && z < 899)) fail(w, "重なり順は 0〜898 の整数にする（899 以上は乗せたとき・詳細を出したときに使う）");
   }
 }
+
+// recap/<年>/*.js は scripts/recap/*.ts が作る年間まとめ。公開リポジトリに載るので、睡眠とチェックインは決めた項目より多く出していないかを見る。
+// （チェックイン: 市区町村ごとの数は出さない。都道府県の名前だけ。名前を出す場所は 1 件で、医療・住まいのカテゴリは出さない。睡眠: 5 分単位の集計だけ）
+const RECAP_KEYS: Record<string, string[]> = {
+  lives: ["year", "count", "total", "rank", "years", "artists", "newArtists", "topArtist", "venues", "topVenue", "lives"],
+  notes: ["year", "posts", "diaryPages"],
+  films: ["year", "count", "average", "top", "dated", "months"],
+  checkins: ["year", "count", "days", "places", "prefectures", "countries", "months", "categories", "topVenue", "topDays"],
+  sleep: ["year", "nights", "sleep", "bed", "wake", "latest", "longest", "weekdays", "months"],
+};
+function checkRecap() {
+  const dir = path.join(root, "recap");
+  if (!fs.existsSync(dir)) return;
+  for (const year of fs.readdirSync(dir)) {
+    if (!/^20\d{2}$/.test(year)) { fail(`recap/${year}`, "recap/ の下は年（4 桁）のディレクトリにする"); continue; }
+    for (const f of fs.readdirSync(path.join(dir, year))) {
+      const name = f.replace(/\.js$/, ""), w = `recap/${year}/${f}`;
+      if (!RECAP_KEYS[name]) { fail(w, `知らないファイル（${Object.keys(RECAP_KEYS).join("・")} のどれか。足すなら check-data.ts の RECAP_KEYS にも足す）`); continue; }
+      const src = fs.readFileSync(path.join(dir, year, f), "utf8");
+      if (src.split("\n")[0] !== `// scripts/recap/${name}.ts が生成。手で編集しない。`) fail(w, `1 行目を「// scripts/recap/${name}.ts が生成。手で編集しない。」にする（scripts/recap/${name}.ts で作り直す）`);
+      const sb = { window: {} as Record<string, any> };
+      vm.runInNewContext(src, sb, { filename: w });
+      const d = sb.window.RECAP?.[name];
+      if (!isObj(d)) { fail(w, `window.RECAP.${name} がオブジェクトになっていない`); continue; }
+      checkKeys(w, d, RECAP_KEYS[name]);
+      if (String(d.year) !== year) fail(`${w}.year`, `ディレクトリの年（${year}）と同じにする`);
+      if (name === "checkins") checkRecapCheckins(w, d);
+      if (name === "sleep") checkRecapSleep(w, d);
+    }
+  }
+}
+function checkRecapCheckins(w: string, d: Json) {
+  const counts = (k: string, ok: (name: string) => boolean, why: string) => {
+    if (!Array.isArray(d[k])) { fail(`${w}.${k}`, "配列にする"); return; }
+    d[k].forEach((x: Json, i: number) => {
+      if (!isObj(x)) { fail(`${w}.${k}[${i}]`, "{ name, count } にする"); return; }
+      checkKeys(`${w}.${k}[${i}]`, x, ["name", "count"]);
+      if (!isText(x.name) || !ok(x.name)) fail(`${w}.${k}[${i}].name`, why);
+      if (!isPosInt(x.count)) fail(`${w}.${k}[${i}].count`, "正の整数にする");
+    });
+  };
+  counts("prefectures", (n) => PREFS.includes(n), "都道府県の名前だけにする（市区町村は住んでいる辺りの手がかりになるので出さない）");
+  counts("countries", () => true, "空でない文字列にする");
+  counts("categories", (n) => !PRIVATE_CATEGORY.test(n), "医療・住まいのカテゴリは出さない（summarize.ts の PRIVATE_CATEGORY）");
+  if (Array.isArray(d.categories) && d.categories.length > 5) fail(`${w}.categories`, "上位 5 件までにする");
+  if (d.topVenue !== null) {
+    if (!isObj(d.topVenue)) fail(`${w}.topVenue`, "{ name, count } か null にする");
+    else checkKeys(`${w}.topVenue`, d.topVenue, ["name", "count"]);
+  }
+  if (!Array.isArray(d.topDays) || d.topDays.length > 5) fail(`${w}.topDays`, "5 件までの配列にする");
+  else d.topDays.forEach((x: Json, i: number) => {
+    if (!isObj(x)) { fail(`${w}.topDays[${i}]`, "{ date, count } にする"); return; }
+    checkKeys(`${w}.topDays[${i}]`, x, ["date", "count"]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) fail(`${w}.topDays[${i}].date`, "YYYY-MM-DD にする（時刻は出さない）");
+  });
+  if (!Array.isArray(d.months) || d.months.length !== 12) fail(`${w}.months`, "12 か月分の件数にする");
+}
+function checkRecapSleep(w: string, d: Json) {
+  const q5 = (v: Json) => Number.isInteger(v) && v % 5 === 0;
+  for (const k of ["sleep", "bed", "wake"]) if (!q5(d[k])) fail(`${w}.${k}`, "5 分単位の整数にする");
+  if (!isObj(d.latest)) fail(`${w}.latest`, "{ date, bed } にする");
+  else { checkKeys(`${w}.latest`, d.latest, ["date", "bed"]); if (!q5(d.latest.bed)) fail(`${w}.latest.bed`, "5 分単位の整数にする"); }
+  if (!isObj(d.longest)) fail(`${w}.longest`, "{ date, sleep } にする");
+  else { checkKeys(`${w}.longest`, d.longest, ["date", "sleep"]); if (!q5(d.longest.sleep)) fail(`${w}.longest.sleep`, "5 分単位の整数にする"); }
+  for (const [k, n] of [["weekdays", 7], ["months", 12]] as const) {
+    if (!Array.isArray(d[k]) || d[k].length !== n || !d[k].every((v: Json) => v === null || q5(v))) fail(`${w}.${k}`, `${n} 個の、5 分単位の整数か null にする`);
+  }
+}
+checkRecap();
 
 if (errors.length) {
   console.error(`data.js に ${errors.length} 件の問題があります:`);

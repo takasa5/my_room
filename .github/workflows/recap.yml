@@ -1,0 +1,130 @@
+# 年間まとめ（recap.html）のデータ（recap/<年>/*.js）を作り直して、まとめて 1 回だけコミット・デプロイする。
+# 年に 1 回（年明けなど）Actions 画面から手で動かす。年の途中で動かせば、その日までの分になる。
+# 取得は取得先ごとに別の job で動かし、Secret はそれを使う job にだけ渡す（update-data.yml と同じ）。
+name: Recap
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "まとめる年（例: 2026）"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-data   # update-data.yml と同じ。main への push がぶつからないよう 1 本ずつ
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: fetch (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lives
+            file: lives.js
+            run: node scripts/recap/lives.ts
+          - name: Notes
+            file: notes.js
+            run: node scripts/recap/notes.ts
+          - name: Films
+            file: films.js
+            run: node scripts/recap/films.ts
+          - name: Check-ins
+            file: checkins.js
+            run: node scripts/recap/checkins.ts
+          - name: Sleep
+            file: sleep.js
+            run: node scripts/recap/sleep.ts
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - name: Fetch ${{ matrix.name }}
+        env:
+          YEAR: ${{ inputs.year }}
+          # Google Health API（scripts/recap/sleep.ts が scripts/fetch/sleep.ts を呼ぶ）。Sleep の取得にだけ渡す
+          GOOGLE_CLIENT_ID: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_CLIENT_ID || '' }}
+          GOOGLE_CLIENT_SECRET: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_CLIENT_SECRET || '' }}
+          GOOGLE_HEALTH_REFRESH_TOKEN: ${{ matrix.name == 'Sleep' && secrets.GOOGLE_HEALTH_REFRESH_TOKEN || '' }}
+          # Foursquare と、除外する市区町村。Check-ins の取得にだけ渡す
+          FOURSQUARE_TOKEN: ${{ matrix.name == 'Check-ins' && secrets.FOURSQUARE_TOKEN || '' }}
+          CHECKINS_EXCLUDE_PLACES: ${{ matrix.name == 'Check-ins' && secrets.CHECKINS_EXCLUDE_PLACES || '' }}
+          NAME: ${{ matrix.name }}
+          RUN: ${{ matrix.run }}
+        run: |
+          [[ "$YEAR" =~ ^20[0-9]{2}$ ]] || { echo "::error::year は 4 桁の年で書く"; exit 1; }
+          if ! $RUN "$YEAR" 2> stderr.txt; then
+            cat stderr.txt >&2
+            msg=$(grep -m1 -E '^[A-Za-z]*Error' stderr.txt || echo "ログを見てください")
+            echo "::error title=${NAME} の取得に失敗::${msg}"
+            exit 1
+          fi
+
+      # 公開してよい形かを確かめる（scripts/check-data.ts が recap/ も見る）
+      - name: Check data
+        run: node scripts/check-data.ts
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: recap-${{ matrix.file }}
+          path: recap/${{ inputs.year }}/${{ matrix.file }}
+          retention-days: 1
+
+  commit:
+    needs: fetch
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # データをコミットする
+      actions: write    # 更新後に deploy workflow を動かす
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: recap-*
+          merge-multiple: true
+          path: recap/${{ inputs.year }}
+
+      - name: Check data
+        run: node scripts/check-data.ts
+
+      - name: Commit if changed
+        id: commit
+        env:
+          YEAR: ${{ inputs.year }}
+        run: |
+          git add "recap/$YEAR"
+          if git diff --cached --quiet; then
+            echo "変更なし"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "${YEAR} 年のまとめのデータを更新"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN での push では deploy workflow が動かないので、明示的に動かす（テストを通ってから公開される）
+      - name: Deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main

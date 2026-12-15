@@ -1,11 +1,12 @@
 // 年間まとめ（recap.html）。recap/<年>/*.js（scripts/recap/*.ts が生成）を読み、ストーリー風に 1 枚ずつ送るスライドにする。
 // 年は ?year=2026 で選ぶ（省くと body の data-year）。ないデータのスライドは飛ばす。
+// どの年にどのファイルがあるかは、scripts/build-site.ts が window.RECAP_FILES に入れておく（ないファイルを読みに行かないように）。
 // 左 1/3 を押すと戻る、残りを押すと進む。← → でも動く。長押し・Space で止まる。
 
-const SOURCES = ["lives", "sleep", "checkins", "notes", "films", "books"];
+const SOURCES = ["lives", "sleep", "checkins", "notes", "films"];
 const DURATION = 7000;   // 1 枚を出す時間（ミリ秒）
 
-type Recap = { lives?: Json, sleep?: Json, checkins?: Json, notes?: Json, films?: Json, books?: Json };
+type Recap = { lives?: Json, sleep?: Json, checkins?: Json, notes?: Json, films?: Json };
 
 const deck = document.getElementById("deck")!;
 const year = Number(new URLSearchParams(location.search).get("year")) || Number(document.body.dataset.year);
@@ -34,6 +35,12 @@ function bars(rows: { label: string, value: number, text?: string, hot?: boolean
     h("span", { class: "bar" }, h("i", { style: `width:${(r.value / max) * 100}%` })),
     h("span", {}, r.text ?? String(r.value)))));
 }
+// 月ごとなどの縦の棒（12 本くらいまで）
+function columns(rows: { label: string, value: number, hot?: boolean }[]) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return h("div", { class: "cols" }, ...rows.map((r) => h("div", r.hot ? { class: "hot" } : {},
+    h("i", { style: `height:${(r.value / max) * 100}%`, title: String(r.value) }), h("span", {}, r.label))));
+}
 const rank = (rows: { name: string, sub: string }[]) => h("ol", { class: "rank" }, ...rows.map((r) => h("li", {}, r.name, h("span", {}, r.sub))));
 
 // ---- スライド ----
@@ -41,7 +48,7 @@ type Slide = { label: string, body: (Node | string | null | false)[] };
 
 function slides(r: Recap): Slide[] {
   const out: Slide[] = [];
-  const { lives, sleep, checkins, notes, films, books } = r;
+  const { lives, sleep, checkins, notes, films } = r;
 
   out.push({ label: "表紙", body: [
     h("div", { class: "grow" }),
@@ -55,7 +62,6 @@ function slides(r: Recap): Slide[] {
     lives && stat(lives.count, "本のライブ"),
     checkins && stat(checkins.places, "か所に行った"),
     films && stat(films.count, "本の映画"),
-    books && stat(books.count, "冊の本"),
     sleep && stat(hm(sleep.sleep), "平均の睡眠"),
     notes && stat(notes.posts.length + notes.diaryPages, "本の投稿と日記"),
   ].filter(Boolean) as Node[];
@@ -95,22 +101,17 @@ function slides(r: Recap): Slide[] {
     ] });
   }
 
-  if (books?.count) {
-    out.push({ label: "本", body: [
-      kicker("books"),
-      h("h2", {}, "読み終わった本"),
-      big(books.count, "冊"),
-      books.titles?.length && rank(books.titles.slice(0, 5).map((t: string) => ({ name: t, sub: "" }))),
-    ] });
-  }
-
   if (sleep) {
     out.push({ label: "睡眠", body: [
       kicker("sleep"),
       h("h2", {}, "平均の睡眠時間"),
-      big(hm(sleep.sleep), ""),
+      h("p", { class: "big" }, String(Math.floor(sleep.sleep / 60)), h("small", {}, "時間"), String(sleep.sleep % 60), h("small", {}, "分")),
       h("div", { class: "stats" }, stat(clock(sleep.bed), "平均の入眠"), stat(clock(sleep.wake), "平均の起床")),
-      bars(sleep.weekdays.map((m: number | null, i: number) => ({ label: `${WEEK[i]}曜の夜`, value: m ?? 0, text: m == null ? "-" : hm(m).replace("時間", "h").replace("分", "m") }))),
+      // 曜日の差は数十分なので、いちばん短い曜日の 1 時間下から描く
+      bars(sleep.weekdays.map((m: number | null, i: number) => ({
+        label: `${WEEK[i]}曜の夜`, value: m == null ? 0 : m - (Math.min(...sleep.weekdays.filter((x: number | null) => x != null)) - 60),
+        text: m == null ? "-" : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`, hot: m === Math.max(...sleep.weekdays.filter((x: number | null) => x != null)),
+      }))),
       note(`いちばん夜ふかしは ${md(sleep.latest.date)} の夜（${clock(sleep.latest.bed)} に寝た）。いちばん長く眠ったのは ${md(sleep.longest.date)} の夜（${hm(sleep.longest.sleep)}）`),
     ] });
   }
@@ -122,7 +123,8 @@ function slides(r: Recap): Slide[] {
       big(checkins.places, "か所"),
       note(`${checkins.days} 日、${checkins.count} 回のチェックイン。${checkins.prefectures.length} 都道府県${checkins.countries.length ? `と ${checkins.countries.length} か国` : ""}`),
       bars([...checkins.prefectures, ...checkins.countries].slice(0, 8).map((p: Json) => ({ label: p.name, value: p.count }))),
-      bars(checkins.months.map((n: number, i: number) => ({ label: `${i + 1}月`, value: n, hot: n === Math.max(...checkins.months) }))),
+      columns(checkins.months.map((n: number, i: number) => ({ label: String(i + 1), value: n, hot: n === Math.max(...checkins.months) }))),
+      note("月ごとのチェックイン"),
     ] });
     out.push({ label: "よく行った", body: [
       kicker("check-ins"),
@@ -201,10 +203,11 @@ function start(list: Slide[]) {
     else if (e.key === "ArrowLeft") show(i - 1);
     else if (e.key === " ") { e.preventDefault(); pause(!paused); }
   });
-  // 長押しのあいだは止める
-  let hold = 0;
-  deck.addEventListener("pointerdown", () => { hold = window.setTimeout(() => pause(true), 300); });
-  deck.addEventListener("pointerup", () => { clearTimeout(hold); if (paused && deck.classList.contains("paused")) setTimeout(() => pause(false)); });
+  // 長押しのあいだは止める（離したときの click では送らない）
+  let hold = 0, held = false;
+  deck.addEventListener("pointerdown", () => { held = false; hold = window.setTimeout(() => { held = true; pause(true); }, 300); });
+  deck.addEventListener("pointerup", () => { clearTimeout(hold); if (held) pause(false); });
+  deck.addEventListener("click", (e) => { if (held) { e.stopPropagation(); held = false; } }, true);
   show(0);
   deck.dataset.ready = "1";
 }
@@ -218,7 +221,7 @@ function load(name: string) {
     document.head.append(s);
   });
 }
-await Promise.all(SOURCES.map(load));
+await Promise.all((window.RECAP_FILES ? window.RECAP_FILES[year] ?? [] : SOURCES).map(load));
 const recap: Recap = window.RECAP ?? {};
 if (!Object.keys(recap).length) { document.getElementById("empty")!.hidden = false; deck.dataset.ready = "1"; }
 else start(slides(recap));

@@ -80,7 +80,7 @@ async function routeExternal(page: Page, { offline = false } = {}) {
 }
 
 // ページを開いて部屋を描き終わるまで待つ。失敗したらスクリーンショットを残す
-type PageOpts = { offline?: boolean, viewport?: { width: number, height: number } };
+type PageOpts = { offline?: boolean, viewport?: { width: number, height: number }, path?: string, ready?: string, init?: (page: Page) => Promise<void> };
 async function withPage(name: string, opts: PageOpts, fn: (page: Page) => Promise<void>) {
   const page = await browser.newPage(opts.viewport ? { viewport: opts.viewport } : {});
   const errors: string[] = [];
@@ -90,9 +90,10 @@ async function withPage(name: string, opts: PageOpts, fn: (page: Page) => Promis
     if (m.type() === "error" && !(opts.offline && /Failed to load resource|ERR_FAILED/.test(m.text()))) errors.push(m.text());
   });
   await routeExternal(page, opts);
+  await opts.init?.(page);
   try {
-    await page.goto(base);
-    await page.waitForSelector("#room[data-ready='1']", { timeout: 90000 });
+    await page.goto(base + (opts.path ?? ""));
+    await page.waitForSelector(opts.ready ?? "#room[data-ready='1']", { timeout: 90000 });
     await fn(page);
     assert.deepEqual(errors, [], "ページでエラーが出た");
   } catch (e) {
@@ -457,4 +458,53 @@ test("スマホの幅でも横にはみ出さない", () => withPage("mobile", {
   assert.equal(await page.locator("#panel .book .pg").count(), 1);
   const bookOverflow = await page.evaluate(() => { const p = document.getElementById("panel")!; return p.scrollWidth - p.clientWidth; });
   assert.ok(bookOverflow <= 0, `シール帳が横に ${bookOverflow}px はみ出している`);
+}));
+
+// 年間まとめ（recap.html）。recap/<年>/*.js は年に 1 回 recap.yml が作るので、テストでは偽物を配る
+const FAKE_RECAP: Record<string, Json> = {
+  lives: { year: 2026, count: 2, total: 12, rank: 1, years: [[2025, 1], [2026, 2]], artists: 2, newArtists: 1, topArtist: { name: "バンド A", count: 2 },
+    venues: 1, topVenue: { name: "会場 1", count: 2 },
+    lives: [1, 2].map((n) => ({ title: `ライブ ${n}`, url: `https://example.test/${n}`, date: `2026-0${n}-01`, artists: ["バンド A"], venue: "会場 1" })) },
+  sleep: { year: 2026, nights: 300, sleep: 395, bed: 1500, wake: 1910, latest: { date: "2026-03-01", bed: 1700 }, longest: { date: "2026-04-01", sleep: 600 },
+    weekdays: [400, 390, 385, null, 390, 395, 420], months: Array(12).fill(395) },
+  checkins: { year: 2026, count: 30, days: 20, places: 25, prefectures: [{ name: "東京都", count: 28 }, { name: "神奈川県", count: 2 }], countries: [],
+    months: Array.from({ length: 12 }, (_, i) => i), categories: [{ name: "鉄道駅", count: 5 }], topVenue: { name: "駅 1", count: 5 }, topDays: [{ date: "2026-02-01", count: 9 }] },
+  notes: { year: 2026, posts: [{ title: "投稿 1", url: "https://example.test/p", date: "2026-02-01" }], diaryPages: 3 },
+  films: { year: 2026, count: 2, average: 4, top: [{ title: "映画 1", url: "https://example.test/f", image: "https://example.test/f.jpg", rating: 4.2, date: "2026-05-01" }],
+    dated: [{ title: "映画 1", date: "2026-05-01" }], months: Array(12).fill(0) },
+};
+const withRecap = (name: string, opts: PageOpts, fn: (page: Page) => Promise<void>) => withPage(name, {
+  ...opts, path: "recap.html?year=2026", ready: "#deck[data-ready='1']",
+  init: async (page) => {
+    await page.addInitScript((names: string[]) => { window.RECAP_FILES = { 2026: names }; }, Object.keys(FAKE_RECAP));
+    await page.route(/\/recap\/2026\/\w+\.js$/, (route: Route) => {
+      const key = new URL(route.request().url()).pathname.split("/").pop()!.replace(/\.js$/, "");
+      return route.fulfill({ contentType: "text/javascript", body: `(window.RECAP ??= {}).${key} = ${JSON.stringify(FAKE_RECAP[key])};` });
+    });
+  },
+}, fn);
+
+test("年間まとめが開き、← → で 1 枚ずつ送れて、スマホの幅でもはみ出さない", () => withRecap("recap", { viewport: { width: 375, height: 812 } }, async (page) => {
+  const labels = await page.locator(".slide").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  for (const want of ["ライブ", "映画", "睡眠", "チェックイン", "いちばん濃かった日", "書いたもの"]) assert.ok(labels.includes(want), `「${want}」のスライドがない（${labels.join("・")}）`);
+  const current = () => page.locator(".slide.on").getAttribute("aria-label");
+  assert.equal(await current(), labels[0]);
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await current(), labels[1]);
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await current(), labels[0]);
+  // どのスライドも、縦にも横にも枠からはみ出さない
+  for (const label of labels) {
+    const over = await page.locator(`.slide[aria-label="${label}"]`).evaluate((el) => {
+      el.classList.add("on");
+      const r = { w: el.scrollWidth - el.clientWidth, h: el.scrollHeight - el.clientHeight };
+      el.classList.remove("on");
+      return r;
+    });
+    assert.ok(over.w <= 0 && over.h <= 0, `「${label}」が枠から ${JSON.stringify(over)}px はみ出している`);
+  }
+}));
+
+test("年間まとめは、その年のデータがなければ「まだありません」と出す", () => withPage("recap-empty", { path: "recap.html?year=1999", ready: "#deck[data-ready='1']" }, async (page) => {
+  assert.ok(await page.locator("#empty").isVisible());
 }));

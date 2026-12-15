@@ -13,13 +13,18 @@ import ts from "typescript";
 import * as Scene from "../scene.ts";
 
 // ページのスクリプトは TypeScript で書き、公開するときに型を取り除いて .js にする（import の .ts も .js に書き換える）
-const SCRIPTS = ["app.js", "scene.js", "md.js"];
+const SCRIPTS = ["app.js", "scene.js", "md.js", "recap.js"];
 
 const FILES = [
   "index.html", "data.js", "filmarks.js", "github.js", "posts.js", "diary.js", "sleep.js", "lives.js", "checkins.js", "likes.js", "likes-layout.js", "md.js", "scene.js", "app.js", "social-preview.png",
   "fonts/JetBrainsMono-latin.woff2", "fonts/OFL.txt",
   // シール帳の画像とライセンス（likes/ の中は全部。使っていない画像は scripts/check-data.ts がエラーにする）
-  ...fs.readdirSync(path.join(import.meta.dirname, "..", "likes")).sort().map((f) => `likes/${f}`)
+  ...fs.readdirSync(path.join(import.meta.dirname, "..", "likes")).sort().map((f) => `likes/${f}`),
+  // 年間まとめ（recap.html が recap/<年>/*.js を読む。中身は scripts/recap/*.ts が作る）
+  "recap.html", "recap.js",
+  ...(fs.existsSync(path.join(import.meta.dirname, "..", "recap"))
+    ? fs.readdirSync(path.join(import.meta.dirname, "..", "recap"), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js")).sort().map((f) => `recap/${f}`)
+    : []),
 ];
 
 // 描いておく画面幅。index.html は上から順に data-media に合う最初のものを使う（data-media がなければ常に合う）
@@ -69,6 +74,18 @@ async function buildSite(outDir: string) {
   const MARK = "<!-- room-art -->";
   if (html.split(MARK).length !== 2) throw new Error(`index.html に ${MARK} がちょうど 1 つない`);
   fs.writeFileSync(indexPath, html.replace(MARK, () => templates.join("\n")));
+
+  // 年間まとめのページに、年ごとにあるファイルの名前を入れる（ないファイルを読みに行って 404 を出さないように）
+  const recapFiles: Record<string, string[]> = {};
+  for (const f of FILES.filter((f) => f.startsWith("recap/"))) {
+    const [, year, file] = f.split("/");
+    (recapFiles[year] ??= []).push(file.replace(/\.js$/, ""));
+  }
+  const recapPath = path.join(outDir, "recap.html");
+  const RECAP_MARK = "<!-- recap-files -->";
+  const recapHtml = fs.readFileSync(recapPath, "utf8");
+  if (recapHtml.split(RECAP_MARK).length !== 2) throw new Error(`recap.html に ${RECAP_MARK} がちょうど 1 つない`);
+  fs.writeFileSync(recapPath, recapHtml.replace(RECAP_MARK, () => `<script>window.RECAP_FILES ??= ${JSON.stringify(recapFiles)};</script>`));
   return outDir;
 }
 
