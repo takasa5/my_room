@@ -2,8 +2,68 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 26,
+  "count": 31,
   "checkins": [
+    {
+      "date": "2026-12-16",
+      "venue": "ハンズ",
+      "category": "家具 / 家財店",
+      "place": "東京都 渋谷区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_6PzasgSgzqX5ybJNKe5LhgDLRKjNph7uO4K70sL03Y0.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "venue": "新宿高島屋 美術画廊",
+      "category": "アートギャラリー",
+      "place": "東京都 渋谷区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_J3KrBaf6-QGkG2yjbJb_dIVHNIvzUaa7ciok-4gg3zk.jpg",
+          "ratio": 0.751
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_eLCoWICnRco2X5vT5rqOSoFncV3grwtvqhY3ueHQFDg.jpg",
+          "ratio": 1.332
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_PtnwtQH3Fw4f3alAJ4C1YYenmrkT2Oxmw15l_B9hq0s.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "venue": "催会場",
+      "category": "イベントスペース",
+      "place": "東京都 渋谷区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_tkiWz-BnWpZrawqHUij_l-rFxRcwuPTTUIot9J4IcYU.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "venue": "新宿駅",
+      "category": "鉄道駅",
+      "place": "東京都 新宿区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_wPXRGT2yPkSLUtgtvWYuGEmCFC83u69Jijnl2_sNuTc.jpg",
+          "ratio": 1.332
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_0-D7TDrMjTGlZKAFLJbRTTYuVYSk4TW9ecc7fuuVE4c.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
     {
       "date": "2026-12-14",
       "venue": "ラーメン あらしん",
@@ -24,58 +84,6 @@ window.CHECKINS = {
       "photos": [
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_w3K9vFQQzRvEwKktyFKDy5KbliAWCCVOXjlFvv0VtpE.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "よこはま動物園 ズーラシア",
-      "category": "動物園",
-      "place": "神奈川県 横浜市",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_rVkTN9GVdQZkt4L0QmAI8KVRs_s-O8A153LSxqBQ2EQ.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "ズーラシアギフトショップ",
-      "category": "ギフトショップ",
-      "place": "神奈川県 横浜市",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_veyJ-XTdcEmIPgZQQzPOs30JnE_MRtKEXVNCX9h27nA.jpg",
-          "ratio": 1.332
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "マレーバク",
-      "category": "動物園の展示",
-      "place": "神奈川県 横浜市",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_PLbUrWLSGOccwxWh7V2scVvG7EXuSYauG9dl4jA_S9Y.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_9bDSbtZerThBImDw9w_4MaJoCD6tHrjwQ4MzeFts6OI.jpg",
-          "ratio": 1.332
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "インドライオン",
-      "category": "動物園の展示",
-      "place": "神奈川県",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_dDkLvf0GPteDHhWXd5oZYjm-hVBXYlCZQdLE5dbkFvI.jpg",
           "ratio": 0.751
         }
       ]
