@@ -2,8 +2,24 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 31,
+  "count": 29,
   "checkins": [
+    {
+      "date": "2026-12-16",
+      "venue": "ラーメン禾野",
+      "category": "ラーメン屋",
+      "place": "東京都 新宿区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_3wiqoNatjoReFPNPxt_XvmKo3dkTXU039ENN_1JLYak.jpg",
+          "ratio": 1.332
+        },
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_AZtQ85iOPtSJd0pKymb6-b5y8XVifcpmFYxq3nRuI8k.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
     {
       "date": "2026-12-16",
       "venue": "ハンズ",
@@ -72,18 +88,6 @@ window.CHECKINS = {
       "photos": [
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_1s8MUmDwjgzkvKUeAiv3F5g9VI3GzAdznv4t7_gN3kg.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-13",
-      "venue": "壁の穴",
-      "category": "イタリア料理店",
-      "place": "神奈川県 横浜市",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_w3K9vFQQzRvEwKktyFKDy5KbliAWCCVOXjlFvv0VtpE.jpg",
           "ratio": 0.751
         }
       ]
