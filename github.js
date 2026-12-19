@@ -3,27 +3,27 @@ window.GITHUB = {
   "user": "takasa5",
   "url": "https://github.com/takasa5",
   "weeks": 26,
-  "total": 909,
+  "total": 919,
   "start": "2026-06-21",
-  "levels": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,1,0,0,1,0,1,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,0,2,0,1,2,4,4,3,0,0,0,0,0,1,2,4,3,4,4,3,1,1,1,2,3,1,1,1,1,1,4,3,3,2,1,1,1,2,2,1,4,3,2,1,2,2,4,1,1,1],
+  "levels": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,1,0,0,1,0,1,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,0,0,2,0,1,2,4,4,3,0,0,0,0,0,1,2,4,3,4,4,3,1,1,1,2,3,1,1,1,1,1,4,3,3,2,1,1,1,2,2,1,4,3,2,1,2,2,4,1,1,1,1],
   "repos": [
     {
-      "name": "chrome-command-palette",
-      "url": "https://github.com/takasa5/chrome-command-palette",
-      "image": "https://repository-images.githubusercontent.com/1440394295/4fb7971a-15c4-4ce5-b863-d1c176e61d0b",
-      "pushedAt": "2026-12-18T04:03:55Z"
+      "name": "wrapped",
+      "url": "https://github.com/takasa5/wrapped",
+      "image": "https://opengraph.githubassets.com/4a1fff3f56f70c7b7271280187cbccc89f8e94719fb9f27f3b8ff973dea6f402/takasa5/wrapped",
+      "pushedAt": "2026-12-19T14:08:01Z"
     },
     {
       "name": "my_room",
       "url": "https://github.com/takasa5/my_room",
       "image": "https://repository-images.githubusercontent.com/1455471419/d0ca0bfa-47a6-43f7-b03e-9032231576f6",
-      "pushedAt": "2026-12-17T23:41:09Z"
+      "pushedAt": "2026-12-18T23:44:33Z"
     },
     {
-      "name": "wrapped",
-      "url": "https://github.com/takasa5/wrapped",
-      "image": "https://opengraph.githubassets.com/4a1fff3f56f70c7b7271280187cbccc89f8e94719fb9f27f3b8ff973dea6f402/takasa5/wrapped",
-      "pushedAt": "2026-12-15T15:14:03Z"
+      "name": "chrome-command-palette",
+      "url": "https://github.com/takasa5/chrome-command-palette",
+      "image": "https://repository-images.githubusercontent.com/1440394295/4fb7971a-15c4-4ce5-b863-d1c176e61d0b",
+      "pushedAt": "2026-12-18T04:03:55Z"
     },
     {
       "name": "my_notion_integrations",
