@@ -2,7 +2,7 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 32,
+  "count": 24,
   "checkins": [
     {
       "date": "2026-12-19",
