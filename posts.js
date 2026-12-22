@@ -3,6 +3,14 @@ window.POSTS = {
   "url": "https://abstracted-lancer-5f0.notion.site/eb09df3ad61a4adea8765eea005cacbe",
   "posts": [
     {
+      "title": "人格統合計画、あるいは自己大紹介ページとは何だったのか",
+      "url": "https://abstracted-lancer-5f0.notion.site/43d8baf3c04b80dc9c53e3a7e7eb2adb",
+      "date": "2026-12-21",
+      "tags": [
+        "雑記"
+      ]
+    },
+    {
       "title": "漂流 - 20260906の議論記録",
       "url": "https://abstracted-lancer-5f0.notion.site/3d78baf3c04b80d8b83bdffd7d435fce",
       "date": "2026-09-10",
@@ -30,14 +38,6 @@ window.POSTS = {
       "title": "フィンランド旅行記（2025/11/21〜11/28）",
       "url": "https://abstracted-lancer-5f0.notion.site/2bd8baf3c04b805d9feed6cfcaf6a8bd",
       "date": "2025-12-02",
-      "tags": [
-        "雑記"
-      ]
-    },
-    {
-      "title": "来たる30歳へ向けての覚書",
-      "url": "https://abstracted-lancer-5f0.notion.site/2508baf3c04b8078952dd9f549647f51",
-      "date": "2025-08-15",
       "tags": [
         "雑記"
       ]
