@@ -3,6 +3,14 @@ window.POSTS = {
   "url": "https://abstracted-lancer-5f0.notion.site/eb09df3ad61a4adea8765eea005cacbe",
   "posts": [
     {
+      "title": "2026年最新版 好きな楽曲番付",
+      "url": "https://abstracted-lancer-5f0.notion.site/4408baf3c04b8056bbfcc06f37857dc4",
+      "date": "2026-12-24",
+      "tags": [
+        "音楽"
+      ]
+    },
+    {
       "title": "人格統合計画、あるいは自己大紹介ページとは何だったのか",
       "url": "https://abstracted-lancer-5f0.notion.site/43d8baf3c04b80dc9c53e3a7e7eb2adb",
       "date": "2026-12-21",
@@ -32,14 +40,6 @@ window.POSTS = {
       "date": "2025-12-30",
       "tags": [
         "心が動いたものたち"
-      ]
-    },
-    {
-      "title": "フィンランド旅行記（2025/11/21〜11/28）",
-      "url": "https://abstracted-lancer-5f0.notion.site/2bd8baf3c04b805d9feed6cfcaf6a8bd",
-      "date": "2025-12-02",
-      "tags": [
-        "雑記"
       ]
     }
   ]
