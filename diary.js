@@ -395,6 +395,13 @@ window.DIARY = {
       "ratio": 0.983
     },
     {
+      "title": "2026/12",
+      "url": "https://abstracted-lancer-5f0.notion.site/4438baf3c04b80a4a880c49a0ab8aea0",
+      "date": "2026-12-01",
+      "image": "https://abstracted-lancer-5f0.notion.site/image/attachment%3A23b4eb62-6136-48fa-af8d-83f0db118837%3A1000014535.jpg?table=block&id=4438baf3-c04b-8032-a5ab-cc98f9ca405d&spaceId=ad8c9002-f344-4410-aa98-22be72365f1e&width=800&cache=v2",
+      "ratio": 0.957
+    },
+    {
       "title": "2026/11-12",
       "url": "https://abstracted-lancer-5f0.notion.site/42e8baf3c04b8006a3a7d67059a6ea67",
       "date": "2026-12-06",
