@@ -3,6 +3,14 @@ window.POSTS = {
   "url": "https://abstracted-lancer-5f0.notion.site/eb09df3ad61a4adea8765eea005cacbe",
   "posts": [
     {
+      "title": "2026年 買ってよかったものたち",
+      "url": "https://abstracted-lancer-5f0.notion.site/4448baf3c04b8012ae3ee9272d092dfe",
+      "date": "2026-12-28",
+      "tags": [
+        "雑記"
+      ]
+    },
+    {
       "title": "2026年最新版 好きな楽曲番付",
       "url": "https://abstracted-lancer-5f0.notion.site/4408baf3c04b8056bbfcc06f37857dc4",
       "date": "2026-12-24",
@@ -30,14 +38,6 @@ window.POSTS = {
       "title": "2026年上半期 心が動いたものたち",
       "url": "https://abstracted-lancer-5f0.notion.site/38e8baf3c04b803997c2c7f13b8f5eeb",
       "date": "2026-06-29",
-      "tags": [
-        "心が動いたものたち"
-      ]
-    },
-    {
-      "title": "2025年下半期 心が動いたものたち",
-      "url": "https://abstracted-lancer-5f0.notion.site/2d98baf3c04b8012b7e8f0a8c11e3757",
-      "date": "2025-12-30",
       "tags": [
         "心が動いたものたち"
       ]

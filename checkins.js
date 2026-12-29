@@ -2,12 +2,24 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 62,
+  "count": 54,
   "checkins": [
+    {
+      "date": "2026-12-28",
+      "venue": "Platforms 22-23",
+      "category": "Platform",
+      "place": "東京都 千代田区",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_4UQohu7lo34mGdlrwM9UlmKhbrHspnLNpJrHlmg15cQ.jpg",
+          "ratio": 0.751
+        }
+      ]
+    },
     {
       "date": "2026-12-26",
       "venue": "ヤン・ヨーステン記念碑",
-      "category": "モニュメント",
+      "category": "Monument",
       "place": "東京都",
       "photos": [
         {
@@ -19,7 +31,7 @@ window.CHECKINS = {
     {
       "date": "2026-12-26",
       "venue": "餃子百珍 一味玲玲",
-      "category": "中華料理店",
+      "category": "Chinese Restaurant",
       "place": "東京都 千代田区",
       "photos": [
         {
@@ -39,7 +51,7 @@ window.CHECKINS = {
     {
       "date": "2026-12-26",
       "venue": "Pop Culture Style Ikebukuro",
-      "category": "ホビーショップ",
+      "category": "Hobby Store",
       "place": "東京都 豊島区",
       "photos": [
         {
@@ -50,8 +62,8 @@ window.CHECKINS = {
     },
     {
       "date": "2026-12-25",
-      "venue": "根津 釜竹",
-      "category": "うどん屋",
+      "venue": "Kamachiku",
+      "category": "Udon Restaurant",
       "place": "東京都",
       "photos": [
         {
@@ -67,35 +79,11 @@ window.CHECKINS = {
     {
       "date": "2026-12-25",
       "venue": "ヨシダタロウ",
-      "category": "ビジネスとプロフェッショナルサービス",
+      "category": "Business and Professional Services",
       "place": "東京都",
       "photos": [
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_iG-WuteMpCbIQ0hgv5pfNiFds2doBa2qDd_faJZUQRw.jpg",
-          "ratio": 0.751
-        }
-      ]
-    },
-    {
-      "date": "2026-12-24",
-      "venue": "枯朽",
-      "category": "レストラン",
-      "place": "東京都 墨田区",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_IgsHcBLHbKAmyJ_UGWu-J768Aty8WHBp4Z-fjRqzW74.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_aobkMxln_kGB4JtjxWXHKRUxCl3CzQ-E-SI38timdac.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_OdQDSpSmk8w3shEBs6I1caLj04ZtB1McsUk5d-zSbUE.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_FaqGHV9STPnQoPVAdisXZg4jiVsXuIkY7r1WZ6XXolw.jpg",
           "ratio": 0.751
         }
       ]
