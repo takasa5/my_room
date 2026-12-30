@@ -2,12 +2,24 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 54,
+  "count": 17,
   "checkins": [
     {
+      "date": "2026-12-29",
+      "venue": "イトーチェーン マルコ店",
+      "category": "スーパーマーケット",
+      "place": "宮城県 柴田町",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_HrBriIorzwrQhlFag2scr0v2P4mJ9uMPP2Iz_i1rCTI.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
-      "venue": "Platforms 22-23",
-      "category": "Platform",
+      "venue": "22-23番線ホーム",
+      "category": "プラットホーム",
       "place": "東京都 千代田区",
       "photos": [
         {
@@ -19,7 +31,7 @@ window.CHECKINS = {
     {
       "date": "2026-12-26",
       "venue": "ヤン・ヨーステン記念碑",
-      "category": "Monument",
+      "category": "モニュメント",
       "place": "東京都",
       "photos": [
         {
@@ -31,7 +43,7 @@ window.CHECKINS = {
     {
       "date": "2026-12-26",
       "venue": "餃子百珍 一味玲玲",
-      "category": "Chinese Restaurant",
+      "category": "中華料理店",
       "place": "東京都 千代田区",
       "photos": [
         {
@@ -51,7 +63,7 @@ window.CHECKINS = {
     {
       "date": "2026-12-26",
       "venue": "Pop Culture Style Ikebukuro",
-      "category": "Hobby Store",
+      "category": "ホビーショップ",
       "place": "東京都 豊島区",
       "photos": [
         {
@@ -62,8 +74,8 @@ window.CHECKINS = {
     },
     {
       "date": "2026-12-25",
-      "venue": "Kamachiku",
-      "category": "Udon Restaurant",
+      "venue": "根津 釜竹",
+      "category": "うどん屋",
       "place": "東京都",
       "photos": [
         {
@@ -73,18 +85,6 @@ window.CHECKINS = {
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998__YPDFNGS6NNtbvpZGkwBi63Cp_4zrQ1YD3OQ1zLBvaM.jpg",
           "ratio": 1.332
-        }
-      ]
-    },
-    {
-      "date": "2026-12-25",
-      "venue": "ヨシダタロウ",
-      "category": "Business and Professional Services",
-      "place": "東京都",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_iG-WuteMpCbIQ0hgv5pfNiFds2doBa2qDd_faJZUQRw.jpg",
-          "ratio": 0.751
         }
       ]
     }
