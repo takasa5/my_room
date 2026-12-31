@@ -2,8 +2,20 @@
 // days 日間のチェックインの数（count）と、写真を付けたチェックインの新しいものから 6 件（checkins。新しい順。days 日より前のものも入る）
 window.CHECKINS = {
   "days": 7,
-  "count": 17,
+  "count": 19,
   "checkins": [
+    {
+      "date": "2026-12-30",
+      "venue": "仙台辛み噌ラーメン 味よし イオンモール名取店",
+      "category": "ラーメン屋",
+      "place": "宮城県 名取市",
+      "photos": [
+        {
+          "url": "https://fastly.4sqi.net/img/general/width640/123588998_818oDSbnfii-lMmmbMSTUX6YCpVX93g_Lwvu2e8428s.jpg",
+          "ratio": 1.332
+        }
+      ]
+    },
     {
       "date": "2026-12-29",
       "venue": "イトーチェーン マルコ店",
@@ -68,22 +80,6 @@ window.CHECKINS = {
       "photos": [
         {
           "url": "https://fastly.4sqi.net/img/general/width640/123588998_luceuC_5v6OdvW94eMQplwPjkacjT2lMvcn63Uj3HFs.jpg",
-          "ratio": 1.332
-        }
-      ]
-    },
-    {
-      "date": "2026-12-25",
-      "venue": "根津 釜竹",
-      "category": "うどん屋",
-      "place": "東京都",
-      "photos": [
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998_jFwxY9M4Ztk_2eRhPOE_TVQwHf47-CGc5afy6jLSa1Q.jpg",
-          "ratio": 0.751
-        },
-        {
-          "url": "https://fastly.4sqi.net/img/general/width640/123588998__YPDFNGS6NNtbvpZGkwBi63Cp_4zrQ1YD3OQ1zLBvaM.jpg",
           "ratio": 1.332
         }
       ]
